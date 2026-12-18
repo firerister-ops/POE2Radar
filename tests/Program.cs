@@ -446,4 +446,92 @@ static void ReplayRegressions()
 }
 
 ReplayRegressions();
+static void TravelChecks()
+{
+    var start = new V(50,100);
+    var g = new CampaignGuide();
+    g.Enter("G1_5", 1);
+    g.Next(start, [], []);
+    Check(g.TravelCue() == null, "I: no portal on missing boss data");
+    g.Next(start, [], [Npc("TheRustKingBoss@5") with { HpMax=1, HpCur=0 }]);
+    Check(g.TravelCue() is { Area:null, Label:"В город · Ренли" }, "I: return to Renly after Rust King");
+    g.Enter("G1_town", 2);
+    var smith = Npc("Renly", 21, 200);
+    var una = Npc("Una", 22, 400);
+    Check(g.Next(start, [], [una, smith, Npc("Waypoint", 23)]) == "e:21" && g.TravelCue()==null,
+        "I: prioritize smith over waypoint");
+    Check(g.Next(smith.Grid, [], []) == "e:22" && g.Next(una.Grid, [], []) == "e:23" &&
+        g.TravelCue()?.Area=="G1_4", "I: Una then Grelwood on sparse observations");
+    g.Enter("", 0);
+    Check(g.TravelCue()==null, "I: no stale cue during loading");
+
+    g = new CampaignGuide();
+    g.Enter("G2_1", 1);
+    g.Enter("G2_town", 2);
+    var front = Tile("caravan_front_01",552);
+    Check(g.Next(start, [front], [Npc("ExitTransition",1,400), Npc("ExitTransition",2,563)])=="e:2"
+        && g.TravelCue()?.Area=="G2_3a", "II: caravan front over nearer decoy, early gates");
+    g.SetProgress("water",true);
+    Check(g.Next(start, [front], [])=="e:2" && g.TravelCue()?.Area=="G2_6",
+        "II: same caravan exit, different destination after water");
+    g.ObserveItems(["EssenceOfTheWaterGod"]);
+    Check(g.Next(start,[front],[Npc("MarakethMystic",3,300)])=="e:3" &&
+        g.Next(new(300,100),[front],[])=="e:2" && !g.ObjectiveText!.Contains("Зарка"),
+        "II: no repeated Zarka direction after approach");
+    g.Enter("G2_13",3);
+    Check(g.Next(start,[],[Npc("SanctumRelicDevice",4,200),Npc("SanctumEntranceTransition",5,400)])=="e:4"
+        && g.Next(new(200,100),[],[])=="e:5", "II: altar then real trial entrance");
+    g.Enter("Sanctum_1_Foyer_1",22);
+    g.Enter("G2_13",23);
+    Check(g.Next(new(155,100),[],[Npc("SanctumRelicDevice",4,131),Npc("SanctumEntranceTransition",5,200)])=="e:5",
+        "II: returning beside the entrance skips the relic altar");
+    g.Enter("G3_10_Airlock",4);
+    Check(g.Next(start,[],[Npc("DoorUltimatum",6)])=="e:6","III: Chaos trial entrance");
+    g.Enter("G3_town",5);
+    g.ObserveItems(["ZigguratDoorKey"]);
+    Check(g.Next(start,[],[Npc("LowerDoorTransition",7,340)])==null &&
+        g.Next(start,[],[Npc("AlvaZigguratEncampmentZigguratKeyHeld",8,220)])=="e:8"
+        && g.Next(new(220,100),[],[])=="e:7","III: Alva before lower door when holding key");
+    g.Enter("G4_town",6);
+    Check(g.Next(start,[Tile("KalguurShip_Town_01_ghost",1000)],
+        [Npc("BoatCaptainFemale",9,100),Npc("BoatCaptainFemale",10,1010)])=="e:10"
+        && g.TravelCue()?.Area=="G4_2_1", "IV: select captain near ship only");
+    g.Enter("G4_2_2", 7);
+    g.Next(start, [], [Npc("CaptainRothBoss") with { HpMax=1, HpCur=0 }]);
+    g.Enter("G4_town",8);
+    Check(g.Next(start,[],[Npc("Tujen")])==null && g.ObjectiveText!.Contains("Dark Mists"),
+        "IV: Captain Roth alone does not unlock Tujen's book");
+    g.ObserveItems(["Verisium"]);
+    Check(g.Next(start,[],[Npc("Tujen")])=="e:10" && g.ObjectiveKey=="verisium",
+        "IV: Tujen exchanges Verisium before the book leg");
+    g.ObserveItems(["VerisiumSpikes"]);
+    Check(g.Next(start,[],[Npc("Waypoint",25)])=="e:25" && g.TravelCue()?.Area=="G4_2_2",
+        "IV: spikes lead back to Journey's End");
+    g.Enter("G4_2_2",9);
+    g.Next(start,[],[Npc("JourneyEndAfflictionDemonBoss") with { HpMax=1, HpCur=0 }]);
+    g.Enter("G4_town",10);
+    Check(g.Next(start,[],[Npc("Tujen")])=="e:10","IV: Tujen after Omniphobia");
+    Check(g.Next(start,[Tile("KalguurShip_Town_01_ghost",1000)],[])=="e:10",
+        "IV: ship cannot displace Tujen during an observation gap");
+    var portal = Npc("MultiplexPortal",11,100);
+    g.Enter("G5_13",7);
+    g.Enter("G5_town",8);
+    g.Next(portal.Grid,[],[portal]);
+    Check(g.Next(new(300,100),[],[])=="e:11" && g.ObjectiveText!.Contains("+5% HP"),
+        "V: return portal keeps life reminder on partial history");
+    g.Enter("G6_6_1",9);
+    g.Enter("G6_town",10);
+    Check(g.Next(portal.Grid,[],[portal,Npc("Waypoint",12,400)])==null &&
+        g.Next(new(200,100),[],[])=="e:11" && g.Next(portal.Grid,[],[])=="e:11",
+        "VI: no alternating return portal and waypoint");
+    Check(g.Next(start,[],[Npc("MultiplexPortal",13,440)])==null, "VI: ambiguous return portal suppressed");
+    g.Enter("G6_6_2",11);
+    Check(g.Next(start,[],[Npc("AreaTransitionEndgameTown",14,400)])==null, "VI: no early epilogue");
+    Check(g.Next(start,[],[Npc("TheBeastPhase3@64") with { HpMax=1, HpCur=0 },
+        Npc("DoryaniEndgameTransition",15,200)])=="e:15" && g.Next(new(200,100),[],[])=="e:14",
+        "VI: Doryani then epilogue after the final phase");
+}
+
+TravelChecks();
+TravelUiChecks.Run(Check);
 CampaignPersistenceChecks.Run(Check);

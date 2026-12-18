@@ -81,6 +81,8 @@ public sealed partial class CampaignGuide
         "G3_town" when Known("ZigguratDoorKey") || Known("queen") => "Идол → Альва → храм Копек",
         "G3_town" when Known("drain") => "Затопленный город → Вершина скверны",
         "G3_town" when Known("sanctum") => "Большое ядро → каналы Матлана",
+        "G3_town" when _origin == "G3_6_1" => "Вернуться в Машинариум Джиквани",
+        "G3_town" when _origin == "G3_4" && !Known("SnakeLadyPotion") => "Вернуться в склепы за ядом для Серви",
         "G3_town" when Known("G3_6_2") => "Вернуться за большим ядром в святилище",
         "G3_town" => "Руины в джунглях → Заражённые пустоши",
         "G3_2_1" when Known("sanctum") => "Вернуться в руины к каналам Матлана",
@@ -111,6 +113,7 @@ public sealed partial class CampaignGuide
         "G5_8_2" => "Сердце → босс → разбить череп +40 духа",
         "G5_4" => "Армандо → использовать книгу +2",
         "G5_11" when key == "dining" => "Установить четыре бюста → Сиро",
+        "G6_town" when Known("G6_6_1") => "Вернуться к Зверю через портал или путевую точку",
         "G6_town" => "Незнакомец → Corrupted Expanse",
         "G6_1" when key == "oriana" => "Незнакомец → сон Орианы",
         "G6_2" or "G6_3" or "G6_4" when key == null => "Открыть кокон → поговорить → вернуться",
@@ -141,6 +144,7 @@ public sealed partial class CampaignGuide
             ? "Каймана · обменять плавник → Ориат" : "Отплыть в Ориат";
         if (Known("benedictus")) return "Нгакану → Сердце племени";
         if (!Known("G4_2_2")) return "Kedge Bay → Journey’s End · Dark Mists";
+        if (DarkMistsPending) return "Вернуться в Journey’s End → Dark Mists → Туджен";
         if (!Known("tujen") && !Known("BlindBeastSkillBook")) return "Туджен · книга +2 → Око Хинекоры";
         if (!Known("G4_4_3")) return "Око Хинекоры → испытание предков";
         if (!Known("siren")) return "Whakapanu · акула и сирена";

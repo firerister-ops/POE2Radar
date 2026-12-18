@@ -229,6 +229,31 @@ static class CampaignPersistenceChecks
             locked.Enter("G6_1", 3);
             check(locked.Next(here, dreams, []) == "t:" + dreams[0].Key,
                 "persistence: character switch saves outstanding changes before replacing memory");
+            var town = new CampaignGuide(temporary);
+            town.SelectCharacter("Town", "League");
+            town.Enter("G1_5", 1);
+            town.SetProgress("rust", true);
+            town.Enter("G1_town", 2);
+            static Poe2Live.EntityDot Person(string name, uint id, int x) =>
+                new(id,0,new(x,100),default,default,"Metadata/NPC/"+name,0,0,true,0,default,false);
+            var smith = Person("Renly", 12, 150);
+            check(town.Next(smith.Grid, [], [smith, Person("Una", 13, 300)]) == "e:13",
+                "town: advance from Renly to Una");
+            var restart = new CampaignGuide(temporary);
+            restart.SelectCharacter("Town", "League");
+            restart.Enter("G1_town", 4);
+            check(restart.Next(new(50,100), [], [Person("Renly", 24, 150), Person("Una", 25, 300)]) == "e:25",
+                "town: resume Una after cold restart with new entity ids");
+            town.Enter("G3_10", 11);
+            var door = Person("DoorUltimatum", 19, 300);
+            town.Next(door.Grid, [], [door]);
+            var trial = new CampaignGuide(temporary);
+            trial.SelectCharacter("Town", "League");
+            trial.Enter("G3_10", 11);
+            check(trial.Next(here, [], [door, Person("DoorUltimatum", 20, 400)]) == "e:20",
+                "trial: same instance skips a reached door after relog");
+            trial.Enter("G3_10", 12);
+            check(trial.Next(here, [], [door]) == "e:19", "trial: regenerated instance reuses door ids");
             check(!Directory.EnumerateFiles(temporary, "*.tmp", SearchOption.AllDirectories).Any(),
                 "persistence: atomic writes leave no temporary files");
         }

@@ -10,6 +10,9 @@ internal sealed class CampaignProgress
     [JsonPropertyName("character")] public required string Character { get; init; }
     [JsonPropertyName("league")] public required string League { get; init; }
     [JsonPropertyName("area")] public required string Area { get; init; }
+    [JsonPropertyName("instance")] public uint Instance { get; init; }
+    [JsonPropertyName("origin")] public string? Origin { get; init; }
+    [JsonPropertyName("legs")] public string[]? Legs { get; init; }
     [JsonPropertyName("pending")] public string? Pending { get; init; }
     [JsonPropertyName("passed")] public required string[] Passed { get; init; }
     [JsonPropertyName("reached")] public string[]? Reached { get; init; }

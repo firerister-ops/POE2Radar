@@ -119,9 +119,11 @@ internal sealed class QuestSession(string config) : IQuestSession
                 {
                     var map = live.ReadMap(state, area);
                     var world = !map.IsVisible && points.Count != 0;
+                    var highlight = automatic && settings.Route && guide.TravelCue() is { } cue
+                        ? live.ReadTravelHighlight(state, cue, window.Width, window.Height) : null;
                     renderer.Draw(grid, map, hash, settings.Reveal ? terrain : null,
                         settings.Tiles ? marks : [], points, world ? live.PlayerWorld(player) : null,
-                        world ? live.CameraMatrix(state) : null);
+                        world ? live.CameraMatrix(state) : null, highlight);
                 }
             }
             if (stop.WaitHandle.WaitOne(25)) return;

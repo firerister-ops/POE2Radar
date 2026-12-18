@@ -36,8 +36,8 @@ public sealed partial class CampaignGuide
     // Only fixed objects already located in this visit can survive gaps in entity snapshots.
     public Vec? StaticTarget(string id) =>
         _inArea && !_suppressed && _current is { } g && g.Id == id && g.Rule.Selector == "entity"
-        && g.Rule.Key is "mausoleumExit" or "tombExit" or "una" or "renly" or "navali"
-            or "bust1" or "bust2" or "bust3" or "bust4" or "vial" or "veronica" or "finalBook"
+        && (g.Rule.Stage == TravelStage && g.Rule.Key != "zalmarath" || g.Rule.Key is "mausoleumExit" or "tombExit" or "una" or "renly" or "navali"
+            or "bust1" or "bust2" or "bust3" or "bust4" or "vial" or "veronica" or "tujen" or "finalBook")
         ? g.Grid : null;
 
     // Distance to the centre of a landmark, not an interaction or reward flag.
@@ -87,7 +87,7 @@ public sealed partial class CampaignGuide
     public bool IsCampaign => _inArea && CampaignArea(_area);
     private static bool CampaignArea(string area) => area is "G_Endgame_Town" or ['G', >= '1' and <= '6', '_', ..];
 
-    public bool Active => _inArea && _rules.Length > 0 && (_progressDirectory is null || _character.Length > 0);
+    public bool Active => _inArea && (_rules.Length > 0 || _travelNames.Length > 0) && (_progressDirectory is null || _character.Length > 0);
     private string? Rescue => _area switch
     {
         "G6_2" => "AsalaDreamRescue", "G6_3" => "DoryaniDreamRescue",
@@ -111,11 +111,13 @@ public sealed partial class CampaignGuide
     };
 
     private bool _fighting;
-    public bool UsesEntities => Active && (Rescue != null || Boss != null || _rules.Any(r => r.Selector == "entity"));
+    public bool UsesEntities => Active && (_travelNames.Length > 0 || Rescue != null || Boss != null || _rules.Any(r => r.Selector == "entity"));
     public bool WantsEntity(string metadata)
     {
         foreach (var rule in _rules)
             if (rule.Selector == "entity" && MetadataMatches(rule, metadata)) return true;
+        foreach (var name in _travelNames)
+            if (NameMatches(metadata, name)) return true;
         return Rescue is { } rescue && NameMatches(metadata, rescue)
             || Boss is { } boss && NameMatches(metadata, boss.Name);
     }
@@ -139,6 +141,10 @@ public sealed partial class CampaignGuide
         _reached.Clear();
         _visited.Clear();
         _items.Clear();
+        _origin = "";
+        _legs.Clear();
+        _anchors.Clear();
+        _travelNames = [];
         _held.Clear();
         ObjectiveText = null;
         _nearby = null;
@@ -171,6 +177,9 @@ public sealed partial class CampaignGuide
                 _visited.UnionWith(saved.Visited ?? []);
                 _items.UnionWith(saved.Items ?? []);
                 _area = saved.Area;
+                _instance = saved.Instance;
+                _origin = saved.Origin ?? "";
+                _legs.UnionWith(saved.Legs ?? []);
                 _rules = _areas.GetValueOrDefault(_area) ?? [];
                 if (saved.Reached != null || _area != "G6_1")
                     _pendingTransition = _rules.FirstOrDefault(r => r.Key == saved.Pending);
@@ -193,6 +202,7 @@ public sealed partial class CampaignGuide
             {
                 Character = _character, League = _league, Area = _area,
                 Pending = (_current?.Rule ?? _pendingTransition)?.Key,
+                Instance = _instance, Origin = _origin, Legs = _legs.Order(StringComparer.Ordinal).ToArray(),
                 Passed = _passed.Order(StringComparer.Ordinal).ToArray(),
                 Reached = _reached.Order(StringComparer.Ordinal).ToArray(),
                 Visited = _visited.Order(StringComparer.Ordinal).ToArray(),
@@ -259,6 +269,20 @@ public sealed partial class CampaignGuide
             _passed.UnionWith(["asala", "thaumaturge", "tavakai"]);
         _held.Clear();
         _nearby = null;
+        if (area != _area)
+        {
+            _origin = _area;
+            bool atTower = _legs.Contains("atTower");
+            _legs.Clear();
+            if (_origin == "G2_3" && atTower) _legs.Add("returnGate");
+        }
+        else if (_instance != instance)
+        {
+            // Door identities and an arrival portal are only meaningful in their original instance.
+            _legs.RemoveWhere(key => key is "viaPortal" or "arrived" or "returning" or "chaosChest" or "trialArrival"
+                || key.StartsWith("door/", StringComparison.Ordinal));
+        }
+        _anchors.Clear();
         _area = area;
         _instance = instance;
         _inArea = true;
@@ -271,6 +295,7 @@ public sealed partial class CampaignGuide
         _current = null;
         _pendingTransition = previous?.Area == area && !_passed.Contains(previous.Key) ? previous : null;
         _tileNames.Clear();
+        ConfigureTravel();
         foreach (var r in _rules)
             if (r.Selector == "tile") _tileNames.Add(r.Match);
         SaveProgress();
@@ -332,9 +357,16 @@ public sealed partial class CampaignGuide
             _reached.Add(_rules.Single(r => r.Destination == _area).Key);
             _current = null;
         }
+        if (_current?.Rule.Stage == TravelStage) _current = null;
+        ObserveTravel(player, entities);
         var result = NextGoal(player, marks, entities);
         if (_nearby != null && (!Arrived(_nearby, player) ||
             !_nearby.Rule.Needs.All(Eligible))) _nearby = null;
+        if (result == null && _nearby == null && _travelNames.Length != 0)
+        {
+            _current = Travel(player, marks, entities);
+            result = _current?.Id;
+        }
         ObjectiveText = Describe(_nearby?.Rule ?? _current?.Rule);
         SaveProgress();
         return result;
@@ -515,6 +547,7 @@ public sealed partial class CampaignGuide
     private bool Done(Rule rule) => rule.Key switch
     {
         "mausoleumExit" or "tombExit" when _fighting => true,
+        "tujen" when DarkMistsPending => true,
         "barrens" or "wetlands" => Known("sanctum"),
         _ => Known(rule.Key)
     };

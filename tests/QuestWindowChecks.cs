@@ -172,6 +172,10 @@ internal static class QuestWindowChecks
                     renderer.Draw(player, new Poe2Live.MapUi(false,0,0,1), 1, null, [],
                         [(8,9), (52,42)], new POE2Radar.Core.Game.Vector3(),
                         [.001f,0,0,0, 0,.001f,0,0, 0,0,1,0, 0,0,0,1]);
+                    foreach (var caption in new[] { "В город · Ренли", "Сюда · Грелвуд" })
+                        renderer.Draw(player, new Poe2Live.MapUi(false,0,0,1), 1, null, [], [], null, null,
+                            new Poe2Live.TravelHighlight(new Vec(120,100), new Vec(36,24), caption));
+                    Check(overlay.PumpMessages(), "portal and waypoint captions rendered " + pass);
                     renderer.Clear();
                     Check(overlay.PumpMessages(), "terrain, tile, map and world lines rendered " + pass);
                 }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);

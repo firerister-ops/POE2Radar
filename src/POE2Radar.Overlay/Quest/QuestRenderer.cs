@@ -13,7 +13,7 @@ internal readonly record struct RenderContext(int WindowWidth, int WindowHeight,
 public sealed partial class OverlayRenderer : IDisposable
 {
     private readonly OverlayWindow _window;
-    private readonly ID2D1SolidColorBrush _bPath, _marker, _text;
+    private readonly ID2D1SolidColorBrush _bPath, _marker, _text, _gold, _caption;
     private readonly IDWriteTextFormat _font;
     private readonly TerrainBitmap _terrain;
     private bool _visible;
@@ -25,6 +25,8 @@ public sealed partial class OverlayRenderer : IDisposable
         _bPath = rt.CreateSolidColorBrush(PathColor(0));
         _marker = rt.CreateSolidColorBrush(new Color4(0.95f, 0.35f, 0.95f, 1));
         _text = rt.CreateSolidColorBrush(new Color4(1f, 1f, 1f, 1f));
+        _gold = rt.CreateSolidColorBrush(new Color4(1f, 0.79f, 0.32f, 1));
+        _caption = rt.CreateSolidColorBrush(new Color4(0.08f, 0.06f, 0.04f, 1));
         _font = window.DWriteFactory.CreateTextFormat("Segoe UI", null, FontWeight.SemiBold,
             FontStyle.Normal, FontStretch.Normal, 13f, "ru-ru");
         _terrain = new TerrainBitmap(rt);
@@ -43,7 +45,7 @@ public sealed partial class OverlayRenderer : IDisposable
 
     public void Draw(Vec player, Poe2Live.MapUi map, uint hash, Poe2Live.TerrainData? terrain,
         IReadOnlyList<Poe2Live.Landmark> marks, IReadOnlyList<(int x, int y)> points,
-        POE2Radar.Core.Game.Vector3? world, float[]? camera)
+        POE2Radar.Core.Game.Vector3? world, float[]? camera, Poe2Live.TravelHighlight? highlight = null)
     {
         var ctx = new RenderContext(_window.Width, _window.Height, world, camera,
             points.Count == 0 ? [] : [new SelectedPath(0, points)]);
@@ -82,6 +84,19 @@ public sealed partial class OverlayRenderer : IDisposable
                 DrawPaths(rt, ctx, player, center, scale);
             }
             else DrawPathsWorld(rt, ctx);
+
+            if (highlight is { } h)
+            {
+                var p = h.TopLeft;
+                var end = p + h.Size;
+                rt.DrawRectangle(new Rect(p.X-3, p.Y-3, h.Size.X+6, h.Size.Y+6), _gold, 2f);
+                using var layout = _window.DWriteFactory.CreateTextLayout(h.Label, _font, _window.Width, 24);
+                float width = Math.Min(_window.Width, MathF.Ceiling(layout.Metrics.Width) + 16);
+                float left = Math.Clamp(p.X + (h.Size.X-width)/2, 0, _window.Width-width);
+                float top = p.Y >= 34 ? p.Y-32 : end.Y+7;
+                rt.FillRectangle(new Rect(left, top, width, 23), _caption);
+                rt.DrawTextLayout(new Vec(left+8, top+3), layout, _gold);
+            }
         }
         finally { rt.EndDraw(); }
         _window.Present();
@@ -94,6 +109,8 @@ public sealed partial class OverlayRenderer : IDisposable
         _bPath.Dispose();
         _marker.Dispose();
         _text.Dispose();
+        _gold.Dispose();
+        _caption.Dispose();
         _font.Dispose();
     }
 }
