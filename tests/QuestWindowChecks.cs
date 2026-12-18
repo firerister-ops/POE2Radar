@@ -53,6 +53,21 @@ internal static class QuestWindowChecks
 
     private static async Task Run(string directory, string? output)
     {
+        var diagnostic = new QuestDiagnostics(directory);
+        diagnostic.Start();
+        diagnostic.Enter("G5_7");
+        diagnostic.Goal("phanos");
+        diagnostic.Goal("phanos");
+        diagnostic.Enter("G5_8_1");
+        diagnostic.Error("load", new IOException("private-character-name"));
+        diagnostic.Stop();
+        var report = File.ReadAllText(Path.Combine(directory, "quest-summary.json"));
+        using var json = System.Text.Json.JsonDocument.Parse(report);
+        var summary = json.RootElement;
+        Check(summary.GetProperty("visits").GetInt32() == 2 && summary.GetProperty("goalChanges").GetInt32() == 1
+              && summary.GetProperty("events").GetArrayLength() == 6, "quest summary tracks transitions, deduplicates goals");
+        Check(summary.GetProperty("errors").GetInt32() == 1 && report.Contains("IOException") &&
+              !report.Contains("private-character-name"), "diagnostic error excludes private exception text");
         var fake = new TestSession();
         var window = new QuestWindow(directory, fake) { ShowActivated = false, ShowInTaskbar = false };
         window.Show();

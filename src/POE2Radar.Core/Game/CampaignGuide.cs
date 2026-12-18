@@ -30,6 +30,29 @@ public sealed partial class CampaignGuide
     private volatile bool _suppressed;
     private const float Near = 17; // half diagonal of a 23x23 tile, in grid cells
 
+    public string? ObjectiveKey => (_current ?? _nearby)?.Rule.Key;
+    public Action<string, Exception>? ProgressError { get; set; }
+
+    // Only fixed objects already located in this visit can survive gaps in entity snapshots.
+    public Vec? StaticTarget(string id) =>
+        _inArea && !_suppressed && _current is { } g && g.Id == id && g.Rule.Selector == "entity"
+        && g.Rule.Key is "mausoleumExit" or "tombExit" or "una" or "renly" or "navali"
+            or "bust1" or "bust2" or "bust3" or "bust4" or "vial" or "veronica" or "finalBook"
+        ? g.Grid : null;
+
+    // Distance to the centre of a landmark, not an interaction or reward flag.
+    private static bool Arrived(Goal g, Vec player)
+    {
+        float radius = g.Rule.Key switch
+        {
+            "tree" or "lute" or "tribe" or "navali" or "vial" or "veronica" => 23,
+            "mausoleumExit" or "tombExit" or "keth" => 33,
+            "siren" or "beast" => 46,
+            _ => Near
+        };
+        return Vec.DistanceSquared(g.Grid, player) <= radius * radius;
+    }
+
     public CampaignGuide(string? progressDirectory = null)
     {
         _progressDirectory = progressDirectory;
@@ -70,12 +93,31 @@ public sealed partial class CampaignGuide
         "G6_2" => "AsalaDreamRescue", "G6_3" => "DoryaniDreamRescue",
         "G6_4" => "TavakaiDreamRescue", _ => null
     };
-    public bool UsesEntities => Active && (Rescue != null || _rules.Any(r => r.Selector == "entity"));
+    // Final forms observed with positive maximum life in the campaign recordings.
+    private (string Name, string Key)? Boss => _area switch
+    {
+        "G1_5" => ("TheRustKingBoss", "rust"),
+        "G1_8" => ("HusbandMonster", "draven"),
+        "G1_9" => ("WifeMonster", "asinia"),
+        "G1_11" => ("CrowBellBoss_", "crowbell"),
+        "G1_12" => ("VoodooKingBoss3", "mists"),
+        "G1_15" => ("BaronBossCorruptedWolfForm", "count"),
+        "G2_10_2" => ("RudjaDreadEngineer", "rudja"),
+        "G2_7" => ("TitanBoss", "ruby"),
+        "G4_3_2" => ("SirenBoss", "siren"),
+        "G4_11_2" => ("KaruiCaptainBoss_3", "tribe"),
+        "G6_6_2" => ("TheBeastPhase3", "beast"),
+        _ => null
+    };
+
+    private bool _fighting;
+    public bool UsesEntities => Active && (Rescue != null || Boss != null || _rules.Any(r => r.Selector == "entity"));
     public bool WantsEntity(string metadata)
     {
         foreach (var rule in _rules)
             if (rule.Selector == "entity" && MetadataMatches(rule, metadata)) return true;
-        return Rescue is { } rescue && NameMatches(metadata, rescue);
+        return Rescue is { } rescue && NameMatches(metadata, rescue)
+            || Boss is { } boss && NameMatches(metadata, boss.Name);
     }
 
     public void Suppress() => _suppressed = true;
@@ -136,6 +178,7 @@ public sealed partial class CampaignGuide
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
+            ProgressError?.Invoke("load", ex);
             Console.Error.WriteLine($"Campaign progress load failed: {ex.Message}");
         }
         return true;
@@ -158,6 +201,7 @@ public sealed partial class CampaignGuide
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            ProgressError?.Invoke("save", ex);
             Console.Error.WriteLine($"Campaign progress save failed: {ex.Message}");
         }
     }
@@ -196,6 +240,9 @@ public sealed partial class CampaignGuide
             if (Known("mausoleumExit")) _passed.Add("draven");
             if (Known("tombExit")) _passed.Add("asinia");
         }
+        // A re-entry into the same tomb has not taken us back to the cemetery.
+        if (area == "G1_8" && !Known("draven")) _reached.Remove("mausoleumExit");
+        if (area == "G1_9" && !Known("asinia")) _reached.Remove("tombExit");
         if (area == "G1_8" && !Known("mausoleumExit")) _reached.Remove("mausoleum");
         if (area == "G1_9" && !Known("tombExit")) _reached.Remove("tomb");
         if (area == "G3_2_1") _passed.Add("barrens");
@@ -215,6 +262,10 @@ public sealed partial class CampaignGuide
         _area = area;
         _instance = instance;
         _inArea = true;
+        _fighting = false;
+        // A retry after death can start outside a previously reached arena.
+        if (area is "G4_3_2" or "G2_10_2" && Boss is { } retry)
+            _reached.Remove(retry.Key);
         _rules = returning ?? [];
         _suppressed = false;
         _current = null;
@@ -238,6 +289,42 @@ public sealed partial class CampaignGuide
         ObjectiveText = null;
         if (!IsCampaign || _suppressed || player == Vec.Zero || (_progressDirectory != null && _character.Length == 0))
             return null;
+        // A missing entity snapshot during combat cannot unlock a cemetery exit.
+        if (Boss is { } boss && !_passed.Contains(boss.Key))
+            foreach (var e in entities)
+            {
+                if (!e.HasLife || !NameMatches(e.Metadata, boss.Name)) continue;
+                _fighting = e.IsAlive;
+                if (!_fighting)
+                {
+                    _passed.Add(boss.Key);
+                    if (boss.Key == "draven") _reached.Add("mausoleum");
+                    if (boss.Key == "asinia") _reached.Add("tomb");
+                }
+                break;
+            }
+        if (_area == "G1_11" && !Known("crowbell"))
+        {
+            var arena = _rules.Single(r => r.Key == "crowbell");
+            foreach (var m in marks)
+            {
+                var distance = Vec.DistanceSquared(player, m.Center);
+                if (TileMatches(arena, m) && distance <= Near * Near) _reached.Add(arena.Key);
+                if (_current?.Rule.Key == "freythorn" && distance <= 46 * 46
+                    && m.CuratedName == "Crowbell Start (+2 Passive)")
+                    _current = marks.Where(mark => TileMatches(arena, mark))
+                        .Select(mark => new Goal(arena, "t:" + mark.Key, mark.Center)).FirstOrDefault() ?? _current;
+            }
+        }
+        if (_area == "G2_6")
+        {
+            // Large seal rooms can be crossed in any order, including on the way to the relic altar.
+            foreach (var mark in marks)
+                if (Vec.DistanceSquared(mark.Center, player) <= 69 * 69)
+                    foreach (var rule in _rules)
+                        if (rule.Key is "seal1" or "seal2" or "seal3" && TileMatches(rule, mark))
+                            _reached.Add(rule.Key);
+        }
         if (Rescue is { } rescue && entities.Any(e => NameMatches(e.Metadata, rescue)
                 && Vec.DistanceSquared(e.Grid, player) <= Near * Near))
         {
@@ -246,7 +333,7 @@ public sealed partial class CampaignGuide
             _current = null;
         }
         var result = NextGoal(player, marks, entities);
-        if (_nearby != null && (Vec.DistanceSquared(_nearby.Grid, player) > Near * Near ||
+        if (_nearby != null && (!Arrived(_nearby, player) ||
             !_nearby.Rule.Needs.All(Eligible))) _nearby = null;
         ObjectiveText = Describe(_nearby?.Rule ?? _current?.Rule);
         SaveProgress();
@@ -257,10 +344,34 @@ public sealed partial class CampaignGuide
                              IReadOnlyList<Poe2Live.EntityDot> entities)
     {
         if (_rules.Length == 0) return null;
-        // Freeze the chosen cluster until reached. Do not select by distance every tick.
+        // Follow a nearby onward exit if the player bypassed a detour or missed the boss
+        // samples. Do not advance the missing prerequisite in the save.
+        var exitKey = _area switch
+        {
+            "G3_16" => "chambers", "G5_7" => "hallowed", "G5_10" => "templar", "G5_15" => "square",
+            _ => null
+        };
+        if (exitKey != null)
+        {
+            var exit = _rules.Single(r => r.Key == exitKey);
+            // Select in the vicinity of the exit and keep it through small position changes.
+            var radius = _current?.Rule == exit || _pendingTransition == exit ? 8 * 23 : 6 * 23;
+            foreach (var m in marks)
+                if (TileMatches(exit, m) && Vec.DistanceSquared(player, m.Center) <= radius * radius)
+                {
+                    if (_current?.Rule != exit || _current.Grid != m.Center)
+                        _current = new(exit, "t:" + m.Key, m.Center);
+                    _pendingTransition = null;
+                    return _current.Id;
+                }
+            if (_current?.Rule == exit && _rules.Any(r => r.Hint != null && !Done(r)
+                    && r.Needs.All(Eligible) && marks.Any(m => TileMatches(r, m))))
+                _current = null;
+        }
+        // Keep a selected leg stable across ticks unless stronger evidence arrives.
         if (_current is { } selected && (Done(selected.Rule) || !selected.Rule.Needs.All(Eligible)))
             _current = null;
-        if (_current != null && _current.Rule.Hint == null && entities.Count != 0 &&
+        if (_current != null && (_current.Rule.Hint == null || _current.Rule.Key == "halls") && entities.Count != 0 &&
             _rules.Any(r => r.Hint != null && r.Selector == "entity" && !Done(r)
                 && r.Needs.All(Eligible) && entities.Any(e => Matches(r, e))))
             _current = null;
@@ -268,24 +379,26 @@ public sealed partial class CampaignGuide
         {
             if (current.Rule.Selector == "entity")
             {
-                var found = false;
+                bool visible = false;
                 foreach (var e in entities)
                 {
-                    if (e.Id != current.EntityId || !Matches(current.Rule, e)) continue;
-                    if (current.Rule.Hint != null && Vec.DistanceSquared(e.Grid, player) <= Near * Near)
-                    {
-                        _reached.Add(current.Rule.Key);
-                        _nearby = current with { Grid = e.Grid };
-                    }
-                    else if (current.Rule.Hint == null && (e.IconComplete || e.Opened)) _passed.Add(current.Rule.Key);
-                    else found = true;
+                    if (e.Id != current.EntityId) continue;
+                    if (!Matches(current.Rule, e)) { _current = null; break; }
+                    visible = true;
+                    if (current.Grid != e.Grid) _current = current = current with { Grid = e.Grid };
+                    if (current.Rule.Hint == null && (e.IconComplete || e.Opened)) _passed.Add(current.Rule.Key);
                     break;
                 }
-                if (found) return current.Id;
+                if ((visible || StaticTarget(current.Id) != null) && !Done(current.Rule))
+                {
+                    if (current.Rule.Hint == null || !Arrived(current, player)) return current.Id;
+                    _reached.Add(current.Rule.Key);
+                    _nearby = current;
+                }
                 _current = null;
             }
             else if ((current.Rule.Area == current.Rule.Destination || current.Rule.Key is "mausoleum" or "tomb") &&
-                     Vec.DistanceSquared(player, current.Grid) <= Near * Near)
+                     Arrived(current, player))
             {
                 // Local waypoint reached. Quest/reward state remains unknown.
                 _reached.Add(current.Rule.Key);
@@ -295,6 +408,10 @@ public sealed partial class CampaignGuide
             }
             else
             {
+                if (current.Rule.Key == "farm")
+                    foreach (var m in marks)
+                        if (TileMatches(current.Rule, m) && Vec.Distance(player, m.Center) + 23 < Vec.Distance(player, current.Grid))
+                            _current = current = new(current.Rule, "t:" + m.Key, m.Center);
                 foreach (var m in marks)
                     if (m.Center == current.Grid && TileMatches(current.Rule, m)) return current.Id;
                 _current = null;
@@ -397,6 +514,7 @@ public sealed partial class CampaignGuide
 
     private bool Done(Rule rule) => rule.Key switch
     {
+        "mausoleumExit" or "tombExit" when _fighting => true,
         "barrens" or "wetlands" => Known("sanctum"),
         _ => Known(rule.Key)
     };

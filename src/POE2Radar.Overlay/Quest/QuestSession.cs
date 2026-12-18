@@ -17,6 +17,15 @@ internal sealed class QuestSession(string config) : IQuestSession
 
     public void Run(CancellationToken stop, Action<QuestView> update)
     {
+        var log = new QuestDiagnostics(config);
+        log.Start();
+        try { RunCore(stop, update, log); }
+        catch (Exception ex) { log.Error("session", ex); throw; }
+        finally { log.Stop(); }
+    }
+
+    private void RunCore(CancellationToken stop, Action<QuestView> update, QuestDiagnostics log)
+    {
         using var process = ProcessHandle.AttachToPoE() ??
             throw new InvalidOperationException("Игра Path of Exile 2 не найдена.");
         using var game = System.Diagnostics.Process.GetProcessById(process.ProcessId);
@@ -26,7 +35,7 @@ internal sealed class QuestSession(string config) : IQuestSession
         if (stop.IsCancellationRequested) return;
         if (slot == 0) throw new InvalidOperationException(error);
         var live = new Poe2Live(reader, slot);
-        var guide = new CampaignGuide(Path.Combine(config, "campaign"));
+        var guide = new CampaignGuide(Path.Combine(config, "campaign")) { ProgressError = log.Error };
         live.CustomLandmarkMatch = path => guide.WantsTile(path) ? "" : null;
         using var window = OverlayWindow.Create();
         using var renderer = new OverlayRenderer(window);
@@ -68,7 +77,8 @@ internal sealed class QuestSession(string config) : IQuestSession
                 var character = live.PlayerName(player);
                 var league = live.LeagueName(area);
                 var identity = (area, hash, code, character, league);
-                if (identity != zone)
+                var changed = identity != zone;
+                if (changed)
                 {
                     zone = identity;
                     terrain = null;
@@ -80,6 +90,7 @@ internal sealed class QuestSession(string config) : IQuestSession
 
                 bool identified = guide.SelectCharacter(character, league);
                 if (identified) guide.Enter(code, hash);
+                if (changed && identified && code.Length > 0) log.Enter(guide.IsCampaign ? code : "other");
                 var grid = live.PlayerGrid(player) ?? Vec.Zero;
                 terrain ??= live.Terrain(area);
                 var marks = live.Landmarks(area);
@@ -96,6 +107,9 @@ internal sealed class QuestSession(string config) : IQuestSession
                 if (automatic && code.Length > 0) live.ObserveQuestItems(area, guide);
                 var id = manual ?? (automatic ? guide.Next(grid, marks, entities) : null);
                 var goal = Resolve(id, marks, entities);
+                if (goal == null && automatic && id != null && guide.StaticTarget(id) is Vec anchor)
+                    goal = new(id, guide.ObjectiveKey!, anchor);
+                log.Goal(manual != null ? "manual" : automatic ? guide.ObjectiveKey : null);
                 var points = route.Advance(grid, settings.Route ? goal : null, terrain);
                 Publish(new QuestView(character.Length == 0 ? "—" : character, live.AreaName(area),
                     (automatic ? guide.ObjectiveText : null) ?? goal?.Label ?? "—", choices));

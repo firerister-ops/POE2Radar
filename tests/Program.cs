@@ -235,6 +235,12 @@ roads.Next(here,[farm,freythorn],[]);
 Check(roads.Next(here,[farm,freythorn],[])=="t:"+freythorn.Key,"I: near a branch entrance is not inside");
 roads.Enter("G1_12",45);
 roads.Enter("G1_11",44);
+Check(roads.Next(here,[farm,freythorn],[])=="t:"+freythorn.Key,"I: short visit does not finish Freythorn");
+roads.Enter("G1_12",46);
+var king=Tile("mists",100,"The King in the Mists (30 Spirit + Spirit Gem Level 4)");
+roads.Next(here,[king],[]);
+roads.Next(here,[king],[]);
+roads.Enter("G1_11",44);
 Check(roads.Next(here,[farm,freythorn],[])=="t:"+farm.Key,"I: return from Freythorn resumes main path");
 roads.Enter("G1_13_1",5);
 var lute = Tile("yurt",145,"Una's Lute (+2 Passive)");
@@ -338,4 +344,106 @@ foreach (var (zone, npc, branch) in new[]{("G6_2","AsalaDreamRescue",0),("G6_3",
     Check(rescue.Next(here,dreams,[])=="t:"+dreams[3].Key,"VI: rescue through town "+zone);
 }
 
+static void ReplayRegressions()
+{
+    var g = new CampaignGuide();
+    var start = new V(99,100);
+    g.Enter("G1_5",1);
+    var rust = Npc("TheRustKingBoss@5") with { HpMax = 1305, HpCur = 1 };
+    Check(g.WantsEntity(rust.Metadata), "I: Rust King is sampled");
+    g.Next(start,[],[rust]);
+    Check(g.ObjectiveText == null, "I: a living Rust King is insufficient");
+    g.Next(start,[],[rust with { HpCur = 0 }]);
+    g.Enter("G1_town",2);
+    g.Next(start,[],[]);
+    Check(g.ObjectiveText!.Contains("Ренли"), "I: dead Rust King resumes at Renly");
+    g.Enter("G1_4",3);
+    var wood = Tile("GrimtangleTransitionDown_02",117);
+    var roots = Tile("OldForestToGrimTangle_02_metatile",500);
+    g.Next(start,[wood,roots],[]);
+    Check(g.Next(start,[wood,roots],[])=="t:"+roots.Key, "I: tree edge exposes roots");
+    g.Enter("G1_11",4);
+    var bell = Tile("bell",800,"Crowbell Arena (+2 Passive)");
+    var ritual = Tile("ritual",120,"Freythorn");
+    var farms = new[]{Tile("Bramble_Cnr_transition_01",300),Tile("Bramble_Cnr_transition_01",850)};
+    g.Next(start,[bell,ritual],[]);
+    g.Next(bell.Center,[bell,ritual],[]);
+    g.SetProgress("mists",true);
+    Check(g.Next(start,[bell,..farms],[])=="t:"+farms[0].Key &&
+          g.Next(bell.Center,[bell,..farms],[])=="t:"+farms[1].Key,"I: incidental Crowbell and duplicate farm clusters");
+
+    g.Enter("G2_town",5);
+    g.ObserveItems(["EssenceOfTheWaterGod"]);
+    g.ObserveItems([]);
+    g.Next(start,[],[]);
+    Check(g.ObjectiveText!.Contains("титанов"),"II: essence advances the caravan even after removal");
+    g.Enter("G2_6",6);
+    var valley = new[]{Tile("TitanQuest01",100),Tile("TitanQuest02",500),Tile("TitanQuest03",900),Tile("CentreTile_Larger",1300)};
+    g.Next(start,valley,[]);
+    g.Next(new(842,100),valley,[]);
+    Check(g.Next(new(468,100),valley,[])=="t:"+valley[3].Key, "II: order-independent seal rooms lead to the grotto");
+
+    g.Enter("G3_16",7);
+    var altar = Tile("altar",600,"Altar");
+    var door = Tile("end",1000,"The Black Chambers");
+    g.ObserveItems(["SacrificialHeart"]);
+    Check(g.Next(start,[altar,door],[])=="t:"+door.Key, "III: heart alone cannot route to altar");
+    g.ObserveItems(["AggoratDagger"]);
+    Check(g.Next(start,[altar,door],[])=="t:"+altar.Key, "III: dagger reopens altar while on exit leg");
+    Check(g.Next(door.Center,[altar,door],[])=="t:"+door.Key,"III: onward exit remains usable");
+    g.Enter("G4_4_1",8);
+    var halls = Tile("halls",500,"Hall of the dead");
+    g.Next(start,[halls],[]);
+    Check(g.Next(start,[halls],[Npc("NavaliCorpse",18,180)])=="e:18","IV: Navali interrupts Halls entrance");
+    Check(g.Next(start,[halls],[])=="e:18" && g.StaticTarget("e:18")==new V(180,100),"IV: keep observed corpse during gap");
+    Check(g.Next(new(160,100),[halls],[])=="t:"+halls.Key,"IV: continue after approaching Navali");
+    g.Enter("G5_7",9);
+    var boss = Tile("Boss_room_01",500);
+    var onward = Tile("Temples_Exit_01",1200);
+    g.Next(start,[boss,onward],[]);
+    Check(g.Next(onward.Center,[boss,onward],[])=="t:"+onward.Key &&
+          g.Next(start,[boss,onward],[])=="t:"+boss.Key,"V: local exit override never completes Phanos");
+    g.Enter("G5_town",10);
+    Check(g.Next(start,[],[Npc("Elwynian")])==null && g.ObjectiveText!.Contains("+5% HP") &&
+          g.ObjectiveText.Contains("+2"),"V: partial history offers conditional reminder without NPC route");
+    g.Enter("G5_11",11);
+    g.Next(start,[],[Npc("KeyBustDispenser1",21,320)]);
+    Check(g.Next(start,[],[])=="e:21","V: retain bust between observations");
+    g.Enter("",0);
+    Check(g.StaticTarget("e:21")==null,"V: no stale coordinates during loading");
+    g.Enter("G5_11",12);
+    Check(g.Next(start,[],[])==null,"V: do not carry a bust into a new instance");
+    g.Enter("G6_6_2",13);
+    var retry = new CampaignGuide();
+    retry.Enter("G4_3_2",1);
+    var siren = Tile("SirenDonut_01",130);
+    var live = Npc("SirenBoss@49") with { HpMax = 200013, HpCur = 27267 };
+    retry.Next(start,[siren],[live]);
+    retry.Next(start,[siren],[live]);
+    retry.Enter("",0);
+    retry.Enter("G4_3_2",2);
+    Check(retry.Next(start,[siren],[live])=="t:"+siren.Key,"IV: arena proximity cannot finish a retry");
+    retry.Next(start,[siren],[live with { HpCur=0 }]);
+    retry.Enter("G4_3_2",3);
+    Check(retry.Next(start,[siren],[])==null,"IV: Siren death survives re-entry");
+    retry.Enter("G1_8",4);
+    var husband = Npc("HusbandMonster@8") with { HpMax=2349, HpCur=931 };
+    var exit = Npc("ExitTransition_Mausoleum",88,130);
+    Check(retry.Next(start,[],[husband,exit])==null,"I: living Draven takes precedence over exit");
+    Check(retry.Next(start,[],[exit])==null,"I: one missing boss snapshot cannot enable exit");
+    Check(retry.Next(start,[],[husband with { HpCur=0 },exit])=="e:88","I: exit after Draven");
+    retry.Enter("G6_6_2",5);
+    Check(!retry.WantsEntity("Metadata/Monsters/TheBeastPhase1@64") &&
+          retry.WantsEntity("Metadata/Monsters/TheBeastPhase3@64"),"VI: only the last phase can confirm the kill");
+    var beast = Tile("Nexus_BeastArena_01",128);
+    g.Next(start,[beast],[]);
+    g.Next(start,[beast],[]);
+    g.Enter("G6_6_2",14);
+    Check(g.Next(new(900,100),[beast],[])==null && g.ObjectiveText!.Contains("Дориани"),"VI: phase change keeps onward hint");
+    g.Enter("G_Endgame_Town",15);
+    g.Enter("G4_town",16);
+    Check(g.Next(start,[],[])==null && g.ObjectiveText==null,"VI: epilogue does not restart Kingsmarch");
+}
+
+ReplayRegressions();
 CampaignPersistenceChecks.Run(Check);

@@ -35,6 +35,7 @@
   <ItemGroup Condition="'$(Configuration)' == 'Quest'">
     <Compile Include="Quest\*.cs;Bootstrap.cs;Overlay\Native\OverlayNative.cs;Overlay\OverlayWindow.cs;Overlay\TerrainBitmap.cs;Overlay\RouteDrawing.cs;Overlay\Navigation\*.cs" />
     <Using Include="System.IO" />
+    <None Update="Quest\Send-QuestBugReport.ps1" Link="Send-QuestBugReport.ps1" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' != 'Quest'">

@@ -12,6 +12,8 @@ public sealed partial class CampaignGuide
         _held.Clear();
         _held.UnionWith(items);
         _items.UnionWith(_held);
+        if (_held.Contains("MastodonTusks")) _passed.Add("tusks");
+        if (_held.Contains("EssenceOfTheWaterGod")) _passed.UnionWith(["keth", "water"]);
         if (_held.Contains("VaalSoulGem")) _passed.UnionWith(["core", "sanctum", "barrens"]);
         for (int i = 1; i <= 4; i++)
             if (_held.Contains("DominusBust" + i)) _passed.Add("bust" + i);
@@ -45,15 +47,35 @@ public sealed partial class CampaignGuide
         "G1_town" when Known("count") => "Незнакомец → акт II",
         "G1_town" when Known("Lute") && !Known("una") => "Уна · отдать лютню → книга +2",
         "G1_town" when Known("rust") && !Known("tree") => "Ренли → Уна → дерево в Грелвуде",
-        "G1_town" when !Known("G1_2") => "Выйти в Clearfell",
+        "G1_town" when Known("G1_15") => "После Графа → Незнакомец → акт II",
+        "G1_town" when Known("G1_13_1") => "Огам → деревня → поместье",
+        "G1_town" when Known("mists") => "Охотничьи угодья → фермы Огама",
+        "G1_town" when Known("G1_11") => "Охотничьи угодья → Freythorn · +30 духа",
+        "G1_town" when Known("draven") && !Known("asinia") => "Кладбище → гробница Азинии → ворота",
+        "G1_town" when Known("asinia") && !Known("draven") => "Кладбище → мавзолей Дрейвена → ворота",
+        "G1_town" when Known("G1_7") => "Кладбище → мавзолей и гробница → ворота",
+        "G1_town" when Known("tree") => "Грелвуд → Мрачная чаща",
+        "G1_town" when Known("G1_4") => "Грелвуд → Красная долина → Ржавый король",
+        "G1_town" => "Выйти в Clearfell",
+        "G1_5" when Known("rust") => "Забрать шипы → Ренли в лагере",
+        "G1_8" when Known("draven") => "Выход из мавзолея → кладбище",
+        "G1_9" when Known("asinia") => "Выход из гробницы → кладбище",
         "G1_8" or "G1_9" when key == null => "Победить босса и вернуться через выход",
         "G1_12" => "Три ритуала → Король → череп +30 духа",
         "G2_town" => Caravan(),
+        "G2_3a" => "Вернуться в караван → каменоломня Маудун",
+        "G2_10_2" when _passed.Contains("rudja") => "Освободить Рису → караван",
+        "G2_10_2" when key == null => "Руджа → освободить Рису → караван",
+        "G2_3" when key == null => "Ворота Халани → караван → Земли мастодонтов",
+        "G2_13" => "Испытание Сехем · барья Балбалы для восхождения",
+        "G2_7" when _passed.Contains("ruby") => "Забрать огненный рубин → караван",
+        "G2_7" when key == null => "Залмарат → забрать огненный рубин",
         "G2_5_2" => "Бивни и реликвия солнечного клана",
         "G2_4_1" => "Взять реликвию Кабалы → Затерянный город",
         "G2_6" when !Known("relics") => "Печати · обе реликвии на алтарь",
         "G2_8" when !Known("letter") => "Письмо для Шамбрин → Путь скорби",
         "G2_9_2" when !Known("sisters") => "Сёстры Гарухан +10% молнии → Торгул",
+        "G3_10_Airlock" or "G3_10" => "Испытание Хаоса · ультиматум для восхождения",
         "G3_town" when Known("doryani") => "Дориани → врата в акт IV",
         "G3_town" when Known("kopec") => "Временной портал → Утзаал",
         "G3_town" when Known("ZigguratDoorKey") || Known("queen") => "Идол → Альва → храм Копек",
@@ -67,7 +89,13 @@ public sealed partial class CampaignGuide
         "G3_6_1" when !Known("blackjaw") => "Ядра для дверей · лишнее → Blackjaw",
         "G3_6_2" when !Known("sanctum") => "Два генератора → Зикоатль → большое ядро",
         "G3_16" when !Known("sacrifice") => "Сердце и кинжал → жертвенный алтарь +2",
-        "G4_town" => Kingsmarch(),
+        "G4_town" when !Known("G_Endgame_Town") => Kingsmarch(),
+        "G4_1_1" or "G4_1_2" => "Необязательная ветка · Кингсмарш → " + Kingsmarch(),
+        "G4_2_1" when Known("G4_2_2") => Kingsmarch(),
+        "G4_3_2" when _passed.Contains("siren") => "Вернуться в Кингсмарш",
+        "G4_3_2" when key == null => "Сирена → вернуться в Кингсмарш",
+        "G4_4_1" when Known("navali") && Known("G4_4_3") => Kingsmarch(),
+        "G4_11_2" when Known("tribe") => "После боя → Кингсмарш → Ориат",
         "G4_2_2" => "Dark Mists → Омнифобия → Туджен",
         "G4_4_1" when !Known("navali") => "Дар Навали +5% маны → Залы мёртвых",
         "G4_4_2" => "Три татуировки → Яма → испытание предков",
@@ -88,6 +116,7 @@ public sealed partial class CampaignGuide
         "G6_2" or "G6_3" or "G6_4" when key == null => "Открыть кокон → поговорить → вернуться",
         "G6_2" or "G6_3" or "G6_4" when key?.StartsWith("cocoon") == true => "Победить босса → открыть кокон → поговорить",
         "G6_5" when Known("fractured") => "Ориана · поднять и использовать книгу +2 → выход",
+        "G6_6_2" when _passed.Contains("beast") => "Убежище Зиккурата → Дориани · книга +2",
         "G6_6_2" when Known("beast") => "После Зверя → убежище Зиккурата → Дориани",
         "G_Endgame_Town" when Known("G6_6_2") && !Known("finalBook") => "Дориани · взять и использовать книгу +2",
         _ => null
@@ -121,11 +150,19 @@ public sealed partial class CampaignGuide
 
     private string? Hideaway()
     {
+        // A recording may start beyond the missing Cisterns and Grand Arena segment.
+        // Remind on a natural return, without claiming either reward or targeting an NPC.
+        bool late = _visited.Overlaps(["G5_7", "G5_8_1", "G5_8_2", "G5_9", "G5_10", "G5_11",
+            "G5_12", "G5_13", "G5_14", "G5_15", "G5_16"]);
+        if (late && !Known("G5_3_1") && !Known("G5_6"))
+            return "Проверить колесо в цистернах · флакон +5% HP и книгу +2 за Веронику";
         bool life = Known("G5_3_1") && !Known("vial");
         bool book = Known("G5_6") && !Known("veronica");
         if (life && book) return "Elwynian · флакон +5% HP → Cedrus · книга +2";
         if (life) return "Elwynian → выпить Mysterious Vial · +5% HP";
         if (book) return "Вероника → Cedrus → использовать книгу +2";
-        return !Known("G5_2") ? "Cedrus → трущобы Теополиса" : null;
+        if (late && !Known("G5_3_1")) return "Проверить колесо в цистернах · флакон +5% HP";
+        if (late && !Known("G5_6")) return "Проверить Веронику · книга +2 у Cedrus";
+        return !late && !Known("G5_2") ? "Cedrus → трущобы Теополиса" : null;
     }
 }

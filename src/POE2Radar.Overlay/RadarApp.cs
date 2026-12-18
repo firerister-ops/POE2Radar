@@ -2171,6 +2171,7 @@ public sealed class RadarApp : IDisposable
             if (!uint.TryParse(id[2..], out var entityId)) return false;
             foreach (var e in _entities)
                 if (e.Id == entityId) { grid = e.Grid; return true; }
+            if (_campaign?.StaticTarget(id) is NumVec2 anchor) { grid = anchor; return true; }
             return false;
         }
 
