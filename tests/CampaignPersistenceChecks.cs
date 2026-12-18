@@ -178,6 +178,44 @@ static class CampaignPersistenceChecks
             check(hideaway.Next(here, [], []) == null && hideaway.ObjectiveText!.Contains("+5% HP") &&
                 hideaway.ObjectiveText.Contains("Cedrus"), "persistence: both Hideaway reminders survive a restart");
 
+            var oldFight = Path.Combine(temporary, "old-fight");
+            var fight = new CampaignGuide(oldFight);
+            fight.SelectCharacter("Hunter", "League");
+            fight.Enter("G4_2_2", 1);
+            var fightFile = Directory.GetFiles(oldFight).Single();
+            File.WriteAllText(fightFile, """
+                {"character":"Hunter","league":"League","area":"G4_2_2","passed":["CaptainRothBoss"],"reached":["darkMists"]}
+                """);
+            var retryFight = new CampaignGuide(oldFight);
+            retryFight.ProgressError = (_, error) => throw new InvalidDataException("Invalid legacy fixture", error);
+            retryFight.SelectCharacter("Hunter", "League");
+            retryFight.Enter("G4_2_2", 2);
+            var demon = new Poe2Live.EntityDot(23, 0, here, default, default,
+                "Metadata/Monsters/LeagueAffliction/JourneyEndAfflictionDemonBoss@47", 50, 100, true, 0, default, false);
+            check(retryFight.Next(here, [], [demon]) == "e:23" && retryFight.Next(here, [], [demon]) == "e:23",
+                "persistence: a legacy proximity mark does not hide a living Dark Mists boss");
+            retryFight.Next(here, [], [demon with { HpCur=0 }]);
+            var killed = new CampaignGuide(oldFight);
+            killed.SelectCharacter("Hunter", "League");
+            killed.Enter("G4_2_2", 3);
+            check(killed.Next(here, [], [demon]) == null && killed.TravelCue()?.Label.Contains("Туджен")==true,
+                "persistence: confirmed Dark Mists death survives restart");
+
+            var sacrifice = new CampaignGuide(directory);
+            sacrifice.SelectCharacter("Heart", "League");
+            sacrifice.Enter("G3_16", 1);
+            sacrifice.ObserveItems(["SacrificialHeart"]);
+            sacrifice.ObserveItems(["AggoratDagger"]);
+            var dagger = Tile("AggoratOuterArena_02", 300) with { CuratedName="Sacrificial Dagger (+2 Passive)" };
+            var chambers = Tile("exit", 900) with { CuratedName="The Black Chambers" };
+            sacrifice.Next(here, [dagger,chambers], []);
+            sacrifice.ObserveItems([]);
+            var resumedHeart = new CampaignGuide(directory);
+            resumedHeart.SelectCharacter("Heart", "League");
+            resumedHeart.Enter("G3_16", 2);
+            check(resumedHeart.Next(here, [dagger,chambers], []) == "t:"+chambers.Key,
+                "persistence: an empty bag after both items retires the Aggorat direction across restarts");
+
             var invalidDirectory = Path.Combine(temporary, "invalid");
             var invalid = new CampaignGuide(invalidDirectory);
             invalid.SelectCharacter("Broken", "League");

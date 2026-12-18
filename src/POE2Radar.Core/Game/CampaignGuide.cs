@@ -175,6 +175,8 @@ public sealed partial class CampaignGuide
                         _passed.ExceptWith(["asala", "tavakai", "thaumaturge", "cocoon1", "cocoon2", "cocoon3"]);
                 }
                 _reached.UnionWith(saved.Reached ?? []);
+                // Earlier versions retired this moving boss merely by getting close.
+                _reached.Remove("darkMists");
                 _visited.UnionWith(saved.Visited ?? []);
                 _items.UnionWith(saved.Items ?? []);
                 _area = saved.Area;
@@ -361,7 +363,7 @@ public sealed partial class CampaignGuide
         if (_current?.Rule.Stage == TravelStage) _current = null;
         ObserveTravel(player, entities);
         var result = NextGoal(player, marks, entities);
-        if (_current?.Rule.Key is "farm" or "templar" or "den" or "cradle" or "square" &&
+        if (_current?.Rule.Key is "freythorn" or "farm" or "templar" or "den" or "cradle" or "square" &&
             RefineExit(player, _current) is { } precise)
         {
             _current = precise;
@@ -417,6 +419,21 @@ public sealed partial class CampaignGuide
                 return approach.Id;
             }
         }
+        // A player approaching the actual farm gate can bypass Freythorn without
+        // permanently retiring its spirit reward. A dead-end tile alone is ambiguous.
+        if (_area == "G1_11" && !Known("mists"))
+        {
+            var farm = _rules.Single(r => r.Key == "farm");
+            foreach (var m in marks)
+                if (TileMatches(farm, m) && Vec.Distance(player, m.Center) <= 6 * 23 &&
+                    RefineExit(player, new(farm, "t:" + m.Key, m.Center)) is { } gate &&
+                    Vec.Distance(player, gate.Grid) <= 33)
+                {
+                    _current = gate;
+                    _pendingTransition = null;
+                    return gate.Id;
+                }
+        }
         // Follow a nearby onward exit if the player bypassed a detour or missed the boss
         // samples. Do not advance the missing prerequisite in the save.
         var exitKey = _area switch
@@ -465,11 +482,19 @@ public sealed partial class CampaignGuide
                 }
                 if ((visible || StaticTarget(current.Id) != null) && !Done(current.Rule))
                 {
-                    if (current.Rule.Hint == null || !Arrived(current, player)) return current.Id;
+                    if (current.Rule.Hint == null || current.Rule.Key == "darkMists" || !Arrived(current, player)) return current.Id;
                     _reached.Add(current.Rule.Key);
                     _nearby = current;
                 }
                 _current = null;
+            }
+            else if (current.Rule.Key == "sacrifice" &&
+                     (_held.Contains("SacrificialHeart") || _held.Contains("AggoratDagger")) &&
+                     marks.Any(m => m.Center == current.Grid && TileMatches(current.Rule, m)))
+            {
+                // A tile centre is not an inventory signal. Keep the interaction
+                // until both items leave, even across repeated inventory polls.
+                return current.Id;
             }
             else if ((current.Rule.Area == current.Rule.Destination || current.Rule.Key is "mausoleum" or "tomb") &&
                      Arrived(current, player))
@@ -597,6 +622,7 @@ public sealed partial class CampaignGuide
     {
         "mausoleumExit" or "tombExit" when _fighting => true,
         "tujen" when DarkMistsPending => true,
+        "darkMists" when Known("JourneyEndAfflictionDemonBoss") || Known("BlindBeastSkillBook") => true,
         "armando" or "blight" when _legs.Contains("local/bossDown") => true,
         "barrens" or "wetlands" => Known("sanctum"),
         _ => Known(rule.Key)

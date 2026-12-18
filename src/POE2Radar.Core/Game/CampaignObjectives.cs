@@ -16,6 +16,20 @@ public sealed partial class CampaignGuide
         // Kingsmarch reopens this leg once per visit, including after a saved approach.
         if (_area == "G4_town" && _held.Contains("GreatWhiteOneDrop") && _legs.Add("local/fin"))
             _reached.Remove("kaimana");
+        // The heart can leave the bag before the dagger appears. Retire only
+        // the direction after seeing both items and then neither, never grant +2.
+        if (_area == "G3_16" && _items.Contains("SacrificialHeart") && _items.Contains("AggoratDagger"))
+        {
+            if (_held.Contains("SacrificialHeart") || _held.Contains("AggoratDagger"))
+            {
+                if (_reached.Remove("sacrifice") && _current?.Rule.Key == "chambers") _current = null;
+            }
+            else
+            {
+                _reached.Add("sacrifice");
+                if (_nearby?.Rule.Key is "dagger" or "sacrifice") _nearby = null;
+            }
+        }
         if (_held.Contains("MastodonTusks")) _passed.Add("tusks");
         if (_held.Contains("EssenceOfTheWaterGod")) _passed.UnionWith(["keth", "water"]);
         if (_held.Contains("VaalSoulGem")) _passed.UnionWith(["core", "sanctum", "barrens"]);
@@ -103,6 +117,8 @@ public sealed partial class CampaignGuide
         "G4_3_2" when key == null => "Сирена → вернуться в Кингсмарш",
         "G4_4_1" when Known("navali") && Known("G4_4_3") => Kingsmarch(),
         "G4_11_2" when Known("tribe") => "После боя → Кингсмарш → Ориат",
+        "G4_2_2" when Known("BlindBeastSkillBook") || Known("tujen") => Kingsmarch(),
+        "G4_2_2" when Known("JourneyEndAfflictionDemonBoss") => "Туджен · забрать и применить книгу +2",
         "G4_2_2" => "Dark Mists → Омнифобия → Туджен",
         "G4_4_1" when !Known("navali") => "Дар Навали +5% маны → Залы мёртвых",
         "G4_4_2" => "Три татуировки → Яма → испытание предков",

@@ -10,6 +10,15 @@ The four switches start enabled and apply immediately. **Квесты** selects 
 
 Settings live in `config/quest_settings.json` and per-character progress in `config/campaign`. By default each build uses its own directory next to its exe. To share progress with an existing radar installation, use the same absolute `POE2RADAR_CONFIG_DIR` for both. The Quest executable excludes the web dashboard, game input, pricing, loot, combat displays and Atlas UI.
 
+### Recorded approaches and quest progress
+
+- In the Hunting Grounds, the Freythorn landmark selects the branch. A unique nearby transition observed in this visit supplies its exact coordinates. Approaching a confirmed farm gate within 33 cells allows the detour to be skipped without marking the spirit reward complete.
+- In the Ardura Caravan, several ExitTransition entities can occupy the same departure point. The line uses a unique position near the front tile. The map cue identifies the suggested destination separately. The recordings do not establish where the map control is.
+- In Aggorat, the heart and dagger can appear in separate inventory snapshots. Once both have been seen, an inventory containing neither retires the direction. Seeing an item again reopens it. This does not confirm the allocation of two passive points.
+- Dark Mists follows the observed boss through close combat. A missing observation cannot prove a kill. A death with known maximum life or the resulting book ends pursuit. Old proximity-only marks are ignored when loading progress.
+
+The nine timelines compared with `60a8ba8` cover 329,874 decisions and 243 visits. Both builds selected a target in 211 of 219 act visits, with zero restart mismatches. Decisions with coordinates increased from 265,050 to 265,337 of 305,308. The exact movement mask supported 33 of 324 initial plans, previously 34 of 323. In visit 33 the old five-cell line pointed away from the gate. The character walked away and the closest connected cell to the corrected exit was the starting cell. These recordings contain no terrain snapshots, so they cannot verify the live route to that exit.
+
 ### Town travel and quest highlights
 
 While **Квесты**, **Линия маршрута** and **По квесту** are active, the Quest overlay can frame the portal button in gold with **В город · [цель]**. On the open world map, **Сюда · [зона]** marks an available waypoint matching the selected campaign area code. Hidden, ambiguous or offscreen destinations have no frame. The element names, classes and geometry in `Poe2Live.TravelHighlight.cs` target the PoE2 1.0.0 layout. Both hints are visual only.

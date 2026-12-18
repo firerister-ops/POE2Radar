@@ -223,7 +223,13 @@ public sealed partial class CampaignGuide
                     Point(Find("MarakethMatriarchWalk") ?? Find("MarakethMatriarchCouncil"), "asalaCamp", "Асала → карта каравана", 23) is { } asala)
                     return asala;
                 if (Tile("caravan_front_01") is not { } front) return null;
-                return Point(Find("ExitTransition", front.Center, 92), "caravanMap", "Карта каравана · " + CaravanDestination().Name);
+                // Multiple destinations share an exit position. This is the departure
+                // point, not evidence for the location of a map control.
+                var exits = _anchors.Values.Where(a => a.Name == "ExitTransition" &&
+                    Vec.Distance(a.Grid, front.Center) <= 92).DistinctBy(a => a.Grid).Take(2).ToArray();
+                return exits.Length == 1
+                    ? Point(exits[0], "caravanMap", "Выход каравана · карта → " + CaravanDestination().Name)
+                    : null;
 
             case "G2_3a": return Point(Find("AreaTransition_Animate"), "caravanReturn");
             case "G2_13":
@@ -354,7 +360,7 @@ public sealed partial class CampaignGuide
                 return Point(captain, "captain", "Капитан · " + Kingsmarch())
                     ?? Mark("KalguurShip_Town_01_ghost", "ship", "К причалу · " + Kingsmarch());
             case "G4_2_2":
-                if (Known("darkMists") || Known("BlindBeastSkillBook")) return null;
+                if (Known("JourneyEndAfflictionDemonBoss") || Known("darkMists") || Known("BlindBeastSkillBook")) return null;
                 if (Find("TujenJourneysEndSummon") is { } tujen && Vec.Distance(player, tujen.Grid) < 184 &&
                     Point(tujen, "tujenSummon", "Туджен · Dark Mists", 17) is { } summon) return summon;
                 if (Known("CaptainRothBoss")) return null;

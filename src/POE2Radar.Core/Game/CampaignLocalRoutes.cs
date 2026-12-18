@@ -11,7 +11,9 @@ public sealed partial class CampaignGuide
         var name = selected.Rule.Key == "den" ? "AreaTransition_Animate_Toggleable" : "AreaTransition_Animate";
         var matches = _anchors.Values.Where(a => a.Name == name && Vec.Distance(a.Grid, selected.Grid) <= 6 * 23)
             .OrderBy(a => Vec.DistanceSquared(a.Grid, selected.Grid)).Take(2).ToArray();
-        if (matches.Length != 1 || Vec.Distance(player, matches[0].Grid) > 10 * 23) return null;
+        if (matches.Length != 1) return null;
+        // Keep the measured Freythorn gate when walking away from the tile on a detour.
+        if (selected.Rule.Key != "freythorn" && Vec.Distance(player, matches[0].Grid) > 10 * 23) return null;
         var exit = matches[0];
         return new(selected.Rule with { Stage = TravelStage, Selector = "entity", Match = exit.Name },
             "e:" + exit.Id, exit.Grid, exit.Id);

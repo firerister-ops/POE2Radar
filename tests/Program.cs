@@ -650,6 +650,68 @@ static void RecordedRouteChecks()
         "VI: approach an observed alternative dream without completing it");
 }
 
+static void ApproachChecks()
+{
+    var g = new CampaignGuide();
+    g.Enter("G1_11", 33);
+    var player = new V(294,1273);
+    var woods = Tile("CanopyRoadTransition_01",299,"Freythorn") with { Center=new(299,1265) };
+    var gate = Npc("AreaTransition_Animate",84) with { Grid=new(266,1276) };
+    var farm = Tile("Bramble_Cnr_transition_01",300) with { Center=new(300,752) };
+    var onward = Npc("AreaTransition_Animate",78) with { Grid=new(369,778) };
+    Poe2Live.Landmark[] marks = [woods,farm];
+    Check(g.Next(player,marks,[])=="t:"+woods.Key &&
+          g.Next(player,marks,[gate])=="e:84" && g.StaticTarget("e:84")==gate.Grid &&
+          g.Next(gate.Grid,marks,[])=="e:84", "I: Freythorn refines the tile to the observed gate on the opposite side");
+    Check(g.Next(new(404,780),marks,[onward])=="e:84", "I: passing the farm on the way back does not switch branches");
+    Check(g.Next(onward.Grid,marks,[onward])=="e:78" && g.ObjectiveKey=="farm" &&
+          g.Next(player,marks,[])=="e:84", "I: taking the farm branch keeps the unfinished spirit detour available");
+    g.Enter("G1_11",34);
+    Check(g.Next(player,marks,[gate,gate with { Id=85, Grid=new(318,1260) }])=="t:"+woods.Key,
+        "I: ambiguous transitions retain the Freythorn landmark");
+
+    g.Enter("G2_town",92);
+    g.SetProgress("water",true);
+    var front = Tile("caravan_front_01",552) with { Center=new(552,241) };
+    var exit = Npc("ExitTransition",53) with { Grid=new(563,297) };
+    Check(g.Next(player,[front],[exit,exit with { Id=54 },Npc("ExitTransition",55,386)])=="e:53" &&
+          g.ObjectiveText!.Contains("Выход каравана") && g.TravelCue()?.Area=="G2_6",
+          "II: stacked caravan exits share a departure point, menu targets the Valley");
+    Check(g.Next(player,[front],[exit with { Id=56, Grid=new(520,260) }])==null && g.TravelCue()==null,
+          "II: two distinct front exits cannot identify the departure point");
+
+    g.Enter("G3_16",145);
+    var dagger = Tile("AggoratOuterArena_02",400,"Sacrificial Dagger (+2 Passive)");
+    var chambers = Tile("end",1000,"The Black Chambers");
+    marks = [dagger,chambers];
+    g.ObserveItems(["SacrificialHeart"]);
+    g.ObserveItems([]);
+    Check(g.Next(player,marks,[])=="t:"+dagger.Key, "III: placing the heart alone does not retire the dagger");
+    g.ObserveItems(["AggoratDagger"]);
+    Check(g.Next(player,marks,[])=="t:"+dagger.Key && g.ObjectiveKey=="sacrifice",
+          "III: separate heart and dagger readings open the sacrifice");
+    g.Next(dagger.Center,marks,[]);
+    g.ObserveItems(["AggoratDagger"]);
+    Check(g.Next(dagger.Center,marks,[])=="t:"+dagger.Key && g.ObjectiveKey=="sacrifice",
+          "III: reaching the tile with the dagger does not clear the sacrifice");
+    g.ObserveItems([]);
+    Check(g.Next(player,marks,[])=="t:"+chambers.Key && g.ObjectiveKey=="chambers" &&
+          g.ObjectiveText?.Contains("кинжал")!=true, "III: both items gone, stop pointing back at the dagger");
+    g.ObserveItems(["AggoratDagger"]);
+    Check(g.Next(player,marks,[])=="t:"+dagger.Key, "III: inventory evidence reopens an unfinished sacrifice");
+
+    g.Enter("G4_2_2",153);
+    var boss = Npc("JourneyEndAfflictionDemonBoss@47",3265) with { Grid=new(843,448), HpCur=91379, HpMax=91379 };
+    var near = new V(845,458);
+    Check(g.Next(near,[],[boss])=="e:3265" && g.Next(near,[],[boss])=="e:3265" &&
+          g.Next(near,[],[])==null && g.TravelCue()==null &&
+          g.Next(near,[],[boss with { Grid=new(928,451) }])=="e:3265",
+          "IV: close range and a missing snapshot do not finish Dark Mists");
+    Check(g.Next(near,[],[boss with { HpCur=0 }])==null && g.TravelCue()?.Label.Contains("Туджен")==true &&
+          g.ObjectiveText?.Contains("Омнифобия")==false, "IV: only the observed kill opens the Tujen hand-in");
+}
+
+ApproachChecks();
 RecordedRouteChecks();
 TravelChecks();
 TravelUiChecks.Run(Check);
