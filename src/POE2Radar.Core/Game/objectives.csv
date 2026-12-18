@@ -42,7 +42,7 @@ G5_town,G5_town,vial,G5_3_1,entity,Elwynian|ElwynianTownIntro,Elwynian → вы�
 G5_town,G5_town,veronica,G5_6,entity,CedrusTown|CedrusTownIntro,Cedrus → отдать Веронику → книга +2
 G5_8_1,G5_8_2,crypt,!G5_8_2,tile,Crypt_Transition_01,Склеп · сердце и череп +40 духа
 G5_8_2,G5_8_2,blight,!SpiritDraught3,entity,PrimordialBlightBoss,Победить босса → разбить череп +40 духа
-G5_10,G5_4,den,!G5_4,tile,MansionAbyss_DenEntrance_01,Den of Pleasure · Армандо
+G5_12,G5_4,den,!G5_4 !DwarvenPipeBossSkillBook,tile,Tunnel_to_Den_Transition_01,Den of Pleasure · Армандо
 G5_4,G5_4,armando,!DwarvenPipeBossSkillBook,entity,DwarvenPipeBoss,Армандо · использовать книгу +2
 G6_1,G6_1,mentor,asala thaumaturge tavakai !G6_5,entity,HoodedMentorPathOfExileSummon,Поговорить с Незнакомцем → Ориана
 G_Endgame_Town,G_Endgame_Town,finalBook,G6_6_2,entity,DoryaniZigguratEntrance|DoryaniEndgameStabiliseSun|DoryaniEndgamePlayerWakeup,Дориани · взять и использовать книгу +2

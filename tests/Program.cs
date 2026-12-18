@@ -502,8 +502,8 @@ static void TravelChecks()
     Check(g.Next(start,[],[Npc("Tujen")])==null && g.ObjectiveText!.Contains("Dark Mists"),
         "IV: Captain Roth alone does not unlock Tujen's book");
     g.ObserveItems(["Verisium"]);
-    Check(g.Next(start,[],[Npc("Tujen")])=="e:10" && g.ObjectiveKey=="verisium",
-        "IV: Tujen exchanges Verisium before the book leg");
+    Check(g.Next(start,[],[Npc("Tujen"),Npc("Dannig",24)])=="e:24" && g.ObjectiveKey=="verisium",
+        "IV: Dannig exchanges Verisium before Tujen's book leg");
     g.ObserveItems(["VerisiumSpikes"]);
     Check(g.Next(start,[],[Npc("Waypoint",25)])=="e:25" && g.TravelCue()?.Area=="G4_2_2",
         "IV: spikes lead back to Journey's End");
@@ -532,6 +532,125 @@ static void TravelChecks()
         "VI: Doryani then epilogue after the final phase");
 }
 
+static void RecordedRouteChecks()
+{
+    var g = new CampaignGuide();
+    var start = new V(50,100);
+    g.Enter("G1_5",1);
+    var checkpoint = Npc("CheckpointBoss_Rustking",1,200);
+    var king = Npc("TheRustKingBoss",2,550) with { HpMax=100, HpCur=55 };
+    Check(g.Next(start,[],[checkpoint])=="e:1" && g.Next(checkpoint.Grid,[],[])=="e:1"
+        && g.TravelCue()==null, "I: Rust checkpoint survives sparse updates without granting a kill");
+    var cache = Npc("QuestChestBase",30,255);
+    Check(g.Next(checkpoint.Grid,[],[cache])=="e:30" && g.Next(cache.Grid,[],[])=="e:30"
+        && g.Next(start,[],[])==null && g.Next(cache.Grid,[],[])==null && g.TravelCue()==null, "I: retire the visited chest without pointing back or claiming a kill");
+    Check(g.Next(checkpoint.Grid,[],[king])=="e:2" && g.Next(start,[],[king with { HpCur=0 }])==null
+        && g.TravelCue() is { Area:null }, "I: Rust King replaces checkpoint until confirmed dead");
+
+    g.Enter("G2_7",2);
+    var titan = Npc("TitanBoss@27",3,510) with { HpMax=100, HpCur=55 };
+    Check(g.Next(start,[],[titan])=="e:3" && g.Next(start,[],[])=="e:3" &&
+        g.StaticTarget("e:3")==titan.Grid && g.Next(start,[],[titan with { HpCur=0 }])==null,
+        "II: Titan without tiles retains his last known position until death");
+
+    g.Enter("G3_2_1",3);
+    g.Enter("G3_town",4);
+    var portal = Npc("MultiplexPortal",4,50);
+    g.Next(start,[],[portal]);
+    Check(g.Next(new(130,100),[],[])=="e:4" && g.ObjectiveKey=="returnPortal",
+        "III: return to Barrens via a unique portal at arrival");
+    g.Enter("G3_5",5);
+    var machine = Tile("Observatory_Entrance_01",800);
+    var chaos = Npc("ChaosTempleTransition",5,450);
+    Check(g.Next(start,[machine],[chaos])=="t:"+machine.Key && g.Next(chaos.Grid,[machine],[])=="e:5",
+        "III: approach the optional Chaos branch");
+    g.Enter("G3_10_Airlock",6);
+    g.Enter("G3_5",5);
+    Check(g.Next(chaos.Grid,[machine],[chaos])=="t:"+machine.Key, "III: no loop back to Chaos");
+    g.Enter("G3_10",7);
+    var first = Tile("UltimatumDoor_Entrance",240);
+    var second = Tile("UltimatumDoor_Entrance",480);
+    var room = new[]{second, Tile("ChaosTreasurePlatform_01",800), first};
+    Check(g.Next(start,room,[])=="t:"+first.Key && g.Next(start,room,[Npc("DoorUltimatum",6,260)])=="e:6"
+        && g.Next(new(260,100),room,[])=="t:"+second.Key, "III: refine trial doors and bridge sparse rooms");
+    g.Enter("G3_2_2",8);
+    var a1 = Npc("WaterLevelLeverA1",7,250);
+    var a3 = Npc("WaterLevelLeverA3",8,220);
+    Check(g.Next(start,[],[a3,a1])=="e:7" && g.Next(a1.Grid,[],[])=="e:8",
+        "III: prefer the next observed channel lever over the closest parallel one");
+    g.Enter("G3_2_2",9);
+    Check(g.Next(start,[],[a1])=="e:7", "III: a different instance can reuse lever IDs");
+    g.Next(new(500,100),[],[Npc("WaterLevelLever_FinalLever",9,518)]);
+    g.Enter("G3_town",4);
+    Check(g.Next(start,[],[Npc("WaypointTimePresent",10),Npc("LowerDoorTransition",11,350)])=="e:11",
+        "III: Matlan final lever leads downstairs on return");
+    g.Enter("G3_16",10);
+    g.ObserveItems(["SacrificialHeart"]);
+    var dagger = Tile("Aggorat_SacrificialAltar_02",400,"Sacrificial Dagger (+2 Passive)");
+    var glyph = Tile("Aggorat_AtziriAltar_01",120,"Altar");
+    Check(g.Next(start,[dagger],[])=="t:"+dagger.Key && g.Next(dagger.Center,[dagger],[])=="t:"+dagger.Key
+        && g.Next(new(443,100),[dagger],[])=="t:"+dagger.Key,
+        "III: wait at the dagger for the inventory update");
+    g.ObserveItems(["AggoratDagger","SacrificialHeart"]);
+    Check(g.Next(start,[glyph],[])==null && g.Next(start,[glyph,dagger],[])=="t:"+dagger.Key,
+        "III: sacrifice at dagger location instead of Atziri glyph");
+
+    g.Enter("G4_11_1b",11);
+    g.ObserveItems(["GreatWhiteOneDrop"]);
+    var healer = Npc("KaruiMedicineWomanLiving",12,400);
+    g.Next(start,[],[healer]);
+    Check(g.Next(new(200,100),[],[])=="e:12","IV: island Kaimana survives a missing frame");
+    g.Next(healer.Grid,[],[healer]);
+    g.Enter("G4_town",12);
+    g.ObserveItems(["GreatWhiteOneDrop"]);
+    Check(g.Next(start,[],[Npc("KaruiMedicineWomanKingsmarch",13,400)])=="e:13",
+        "IV: held fin reopens Kaimana in Kingsmarch");
+    g.ObserveItems(["KaomTotem"]);
+    Check(g.Next(start,[],[])==null && g.ObjectiveText!.Contains("Каома"),"IV: use the actual reward");
+
+    g.Enter("G5_7",13);
+    var exit = Tile("Temples_Exit_01",700);
+    Check(g.Next(start,[Tile("Boss_room_01",1100),exit],[Npc("CedrusPantheon",14),Npc("InnocenceTemple",15)])=="t:"+exit.Key,
+        "V: late Pantheon observation avoids sending the player back to Phanos");
+    g.Enter("G5_8_2",14);
+    var crypt = Tile("BlightCore01",800);
+    var boss = Npc("PrimordialBlightBoss",16,720) with { HpCur=1, HpMax=1 };
+    Check(g.Next(start,[crypt],[])=="t:"+crypt.Key && g.Next(start,[crypt],[boss])=="e:16"
+        && g.Next(start,[crypt],[boss with { HpCur=0 }])==null, "V: crypt core, live boss, no corpse target");
+    g.Enter("G5_11",15);
+    var stairs = new[]{Tile("GrandStaircase_Lower_01",180),Tile("GrandStaircase_Upper_01",1350)};
+    Check(g.Next(start,stairs,[Npc("AreaTransition_Animate",17,175)])=="e:17"
+        && g.Next(new(1350,100),stairs,[])==null, "V: estate transition only on the current floor");
+    Check(g.Next(start,[],[Npc("Checkpoint_DominusBusts",18,360)])=="e:18" &&
+        g.Next(start,[],[Npc("KeyBustDispenser1",19,350)])=="e:19", "V: replace bust checkpoint by dispenser");
+    g.Enter("G5_12",16);
+    var den = Tile("Tunnel_to_Den_Transition_01",180);
+    var cradle = Tile("Tunnels_CradleTransition_02",1000);
+    Check(g.Next(start,[den,cradle],[Npc("AreaTransition_Animate_Toggleable",20,190)])=="e:20",
+        "V: Den of Pleasure before Cradle from Undercroft");
+    g.Enter("G5_4",17);
+    var arena = Tile("Den_PleasureDaddy_02",510);
+    Check(g.Next(start,[arena],[])=="t:"+arena.Key, "V: Armando arena before spawn");
+    g.Enter("G5_12",16);
+    Check(g.Next(start,[den,cradle],[])=="t:"+cradle.Key,"V: no Den loop on return");
+    g.Enter("G5_15",18);
+    var lookout = Tile("AltGT_DomesLookoutTower_01",1400);
+    Check(g.Next(new(950,100),[Tile("DomesOverlook_Arena",100),lookout],[])=="t:"+lookout.Key,
+        "V: follow onward progress toward the lookout");
+
+    g.Enter("G6_town",19);
+    var center = Tile("G6_Town_Main_01",150);
+    Check(g.Next(start,[center],[Npc("HoodedMentorAct6TownStart",21,50)])=="t:"+center.Key
+        && g.Next(new(200,100),[center],[])==null, "VI: use town center once, never point back");
+    g.Enter("G6_1",20);
+    var asala = Tile("Transition_FromTrailOfWorship_01",700);
+    var tavakai = Tile("Transition_FromRedRealm_01",110);
+    Check(g.Next(start,[asala,tavakai],[])=="t:"+tavakai.Key &&
+        g.Next(new(630,100),[asala,tavakai],[Npc("AreaTransition_Animate",22,690)])=="t:"+asala.Key,
+        "VI: approach an observed alternative dream without completing it");
+}
+
+RecordedRouteChecks();
 TravelChecks();
 TravelUiChecks.Run(Check);
 CampaignPersistenceChecks.Run(Check);

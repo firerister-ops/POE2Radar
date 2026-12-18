@@ -16,6 +16,17 @@ public sealed partial class CampaignGuide
     {
         _travelNames = _area switch
         {
+            "G1_5" => ["CheckpointBoss_Rustking", "QuestChestBase", "TheRustKingBoss"],
+            "G1_11" or "G5_10" or "G5_15" or "G6_1" => ["AreaTransition_Animate"],
+            "G3_2_2" => ["WaterLevelLeverA1", "WaterLevelLeverA3", "WaterLevelLeverA4",
+                "WaterLevelLeverL4", "WaterLevelLeverL6", "WaterLevelLeverL1", "WaterLevelLeverF3",
+                "WaterLevelLever_FinalLever"],
+            "G5_7" => ["CedrusPantheon", "InnocenceTemple"],
+            "G5_4" => ["DwarvenPipeBoss"],
+            "G5_8_2" => ["PrimordialBlightBoss"],
+            "G5_11" => ["AreaTransition_Animate", "Checkpoint_DominusBusts", "KeyBustDispenser1", "KeyBustDispenser2",
+                "KeyBustDispenser3", "KeyBustDispenser4"],
+            "G5_12" => ["AreaTransition_Animate", "AreaTransition_Animate_Toggleable"],
             "G1_town" => ["AreaTransition_Animate", "Renly", "Una", "Waypoint", "MultiplexPortal"],
             "G2_town" => ["MarakethMatriarchWalk", "MarakethMatriarchCouncil", "RisuCouncil",
                 "MarakethMystic", "HoodedMentorReveal", "ExitTransition", "Waypoint", "MultiplexPortal"],
@@ -26,9 +37,10 @@ public sealed partial class CampaignGuide
             "G3_town" => ["TimePortal", "TimePortalPast", "AreaTransition_Animate",
                 "WaypointTimePresent", "MultiplexPortal", "LowerDoorTransition", "SunkenCityEntrance",
                 "AlvaZigguratEncampmentZigguratKeyHeld", "DoryaniZigguratEndgameSequence", "DoryaniZigguratEncampment"],
+            "G3_5" => ["ChaosTempleTransition"],
             "G3_10_Airlock" => ["AreaTransition_Animate", "DoorUltimatum", "Waypoint"],
             "G3_10" => ["DoorUltimatum", "UltimatumRewardChest"],
-            "G4_town" => ["BoatCaptainFemale", "LilyRothsCrewBrawnTownCaptain", "MultiplexPortal", "Tujen", "Waypoint"],
+            "G4_town" => ["BoatCaptainFemale", "LilyRothsCrewBrawnTownCaptain", "MultiplexPortal", "Dannig", "Waypoint"],
             "G4_2_2" => ["CaptainRothBoss", "TujenJourneysEndSummon", "ArenaQuestPortal", "JourneyEndAfflictionDemonBoss"],
             "G4_1_1" => ["ArenaBeastBoss", "AreaTransition_Animate"],
             "G4_1_2" => ["GoblinGiantBoss"],
@@ -42,6 +54,11 @@ public sealed partial class CampaignGuide
         };
         switch (_area)
         {
+            case "G3_10": _tileNames.UnionWith(["UltimatumDoor_Entrance","ChaosTreasurePlatform_01"]); break;
+            case "G5_11": _tileNames.UnionWith(["GrandStaircase_Lower_01", "GrandStaircase_Upper_01"]); break;
+            case "G5_4": _tileNames.Add("Den_PleasureDaddy_02"); break;
+            case "G5_8_2": _tileNames.Add("BlightCore01"); break;
+            case "G6_town": _tileNames.Add("G6_Town_Main_01"); break;
             case "G1_town": _tileNames.Add("Encampment_01"); break;
             case "G2_town": _tileNames.Add("caravan_front_01"); break;
             case "G2_13": _tileNames.UnionWith(["pedestal_02","GrandEntrance"]); break;
@@ -67,7 +84,13 @@ public sealed partial class CampaignGuide
                     if (e.HasLife && !e.IsAlive) _passed.Add(name);
                     break;
                 }
-                if (name != "TitanBoss") _anchors[e.Id] = new(e.Id, name, e.Grid);
+                if (name is "DwarvenPipeBoss" or "PrimordialBlightBoss")
+                {
+                    if (e.HasLife && !e.IsAlive) _legs.Add("local/bossDown");
+                    break;
+                }
+                if (name is "TitanBoss" or "TheRustKingBoss" && (!e.HasLife || !e.IsAlive)) break;
+                _anchors[e.Id] = new(e.Id, name, e.Grid);
                 break;
             }
         }
@@ -103,7 +126,7 @@ public sealed partial class CampaignGuide
             return null;
         }
 
-        Goal? Point(Anchor? a, string key, string? hint = null, int stop = 0)
+        Goal? Point(Anchor? a, string key, string? hint = null, float stop = 0)
         {
             if (a is not { } target || _legs.Contains(key)) return null;
             if (stop > 0 && Vec.Distance(player, target.Grid) <= stop)
@@ -142,6 +165,26 @@ public sealed partial class CampaignGuide
 
         switch (_area)
         {
+            case "G1_5":
+                if (Known("rust")) return null;
+                if (Find("TheRustKingBoss") is { } rust) return Point(rust, "rustBoss");
+                // The three quest chests are distinct from their checkpoints. Approaching
+                // one only retires that direction, never completes the encounter.
+                foreach (var rustChest in _anchors.Values.Where(a => a.Name == "QuestChestBase")
+                    .OrderBy(a => Vec.DistanceSquared(a.Grid, player)))
+                {
+                    var visited = "local/rust/" + rustChest.Id;
+                    float distance = Vec.Distance(rustChest.Grid, player);
+                    if (distance <= 12) _legs.Add(visited);
+                    var departed = visited + "/left";
+                    if (_legs.Contains(visited) && distance > 92) _legs.Add(departed);
+                    if (!_legs.Contains(departed))
+                        return Point(rustChest, "rustChest", "Ржавый король · квестовый объект");
+                }
+                var checkpoint = Find("CheckpointBoss_Rustking");
+                if (checkpoint is { } marker && Find("QuestChestBase", marker.Grid, 8 * 23) != null) return null;
+                return Point(checkpoint, "rust", "Ржавый король · отмеченная точка");
+
             case "G1_town":
                 if (Known("count") || Known("G1_15")) return null;
                 if (Known("rust") && !Known("tree"))
@@ -204,10 +247,8 @@ public sealed partial class CampaignGuide
                 return Point(Find("SanctumEntranceTransition"), "sekhemaEntry") ?? Mark("GrandEntrance", "sekhemaDoor");
             case "G2_7":
                 if (_passed.Contains("ruby") || marks.Count != 0) return null;
-                foreach (var e in entities)
-                    if (NameMatches(e.Metadata, "TitanBoss") && e.HasLife && e.IsAlive)
-                        return Point(new(e.Id, "TitanBoss", e.Grid), "zalmarath", "Залмарат → огненный рубин");
-                return null;
+                return Point(Find("TitanBoss"), "zalmarath", entities.Any(e => NameMatches(e.Metadata, "TitanBoss") && e.IsAlive)
+                    ? "Залмарат → огненный рубин" : "Залмарат · последняя позиция");
 
             case "G2_3":
                 if (Tile("boss_arena") is { } tower && Vec.Distance(player, tower.Center) < 184)
@@ -240,6 +281,8 @@ public sealed partial class CampaignGuide
                 if (Known("drain"))
                     return Point(Find("LowerDoorTransition"), "lowerDoor", "Спуск к Затопленному городу", 23)
                         ?? Point(Find("SunkenCityEntrance"), "cityEntrance");
+                if (_origin == "G3_2_1" && _legs.Contains("viaPortal") && !Known("sanctum"))
+                    return Portal("Заражённые пустоши");
                 if (_origin == "G3_4" && !Known("SnakeLadyPotion")) return Portal("склепы");
                 if (_origin == "G3_6_1" && !Known("sanctum")) return Portal("Машинариум Джиквани");
                 if (Known("G3_2_2")) return Point(Find("WaypointTimePresent"), "canalWaypoint", "Путевая точка → каналы Матлана");
@@ -256,6 +299,34 @@ public sealed partial class CampaignGuide
                     if (Point(chest, "chaosChest", "Награда испытания", 23) is { } reward) return reward;
                     // Both portals can be available. The player chooses whether to continue.
                     return null;
+                }
+                var doors = marks.Where(m => Path.GetFileNameWithoutExtension(m.Path) == "UltimatumDoor_Entrance")
+                    .OrderBy(m => m.Center.X).ThenBy(m => m.Center.Y).ToArray();
+                var treasure = Tile("ChaosTreasurePlatform_01");
+                if (treasure is { } platform && doors.Length != 0)
+                {
+                    // Door clusters and the treasure platform belong to the current layout.
+                    // Progress toward the platform, refining each entrance with its live door.
+                    var stages = doors.OrderByDescending(m => Vec.DistanceSquared(m.Center, platform.Center)).ToArray();
+                    for (int i = 0; i < stages.Length; i++)
+                    {
+                        var mark = stages[i];
+                        string step = "local/trial/" + i;
+                        if (_legs.Contains(step)) continue;
+                        if (Find("DoorUltimatum", mark.Center, 69) is { } observed)
+                        {
+                            if (Vec.Distance(player, observed.Grid) <= Near || _legs.Contains("door/" + observed.Id))
+                            {
+                                _legs.Add(step);
+                                continue;
+                            }
+                            return Point(observed, "trialDoor", "Следующая дверь испытания");
+                        }
+                        if (Vec.Distance(player, mark.Center) <= Near) { _legs.Add(step); continue; }
+                        return new(new(_area, _area, TravelStage, [], "trialEntrance", "tile", mark.Name,
+                            "Вход в следующий зал испытания"), "t:" + mark.Key, mark.Center);
+                    }
+                    return Mark("ChaosTreasurePlatform_01", "trialTreasure", "Площадка наград");
                 }
                 foreach (var door in _anchors.Values.Where(a => a.Name == "DoorUltimatum").OrderBy(a => Vec.Distance(player, a.Grid)))
                 {
@@ -274,7 +345,7 @@ public sealed partial class CampaignGuide
                 {
                     if (Known("VerisiumSpikes"))
                         return Portal("Dark Mists") ?? Point(Find("Waypoint"), "journeyWaypoint", "Путевая точка → Journey’s End");
-                    if (Known("Verisium")) return Point(Find("Tujen"), "verisium", "Туджен → шипы из веризия");
+                    if (Known("Verisium")) return Point(Find("Dannig"), "verisium", "Данниг → шипы из веризия");
                     return Portal("Dark Mists");
                 }
                 if (Tile("KalguurShip_Town_01_ghost") is not { } ship) return null;
@@ -305,6 +376,33 @@ public sealed partial class CampaignGuide
                 return Point(Find("ClericArastas"), "arastasCleric", "Служитель Арастаса · проверить три компонента", 23)
                     ?? Point(Find("ChurchFrontDoor"), "churchDoor", "Передняя дверь Арастаса");
 
+            case "G5_4" when !Known("armando") && !Known("DwarvenPipeBossSkillBook") && !_legs.Contains("local/bossDown"):
+                return Mark("Den_PleasureDaddy_02", "armandoRoom", "Арена Армандо → книга +2");
+            case "G5_8_2" when !Known("blight") && !Known("SpiritDraught3") && !_legs.Contains("local/bossDown"):
+                return Mark("BlightCore01", "blightCore", "Сердце склепа → босс");
+            case "G5_11":
+                // The recording crosses levels via two separate transitions.
+                // Use a nearby observed transition at the grand staircase during a floor change.
+                if (Tile("GrandStaircase_Lower_01") is { } lower && Tile("GrandStaircase_Upper_01") is { } upper)
+                {
+                    bool returning = Known("bust1") && Known("bust2") && !Known("bust3") && !Known("bust4");
+                    var from = returning ? upper : lower;
+                    var to = returning ? lower : upper;
+                    var leg = returning ? "local/downstairs" : "local/upstairs";
+                    if (Vec.Distance(player, to.Center) < 92) _legs.Add(leg);
+                    if ((returning || !(Known("bust1") || Known("bust2") || Known("bust3") || Known("bust4"))) &&
+                        Vec.Distance(player, from.Center) < 184 &&
+                        Point(Find("AreaTransition_Animate", from.Center, 46), leg, "Лестница к следующей паре бюстов") is { } stairs)
+                        return stairs;
+                }
+                foreach (var cp in _anchors.Values.Where(a => a.Name == "Checkpoint_DominusBusts")
+                    .OrderBy(a => Vec.DistanceSquared(a.Grid, player)))
+                {
+                    if (_anchors.Values.Any(a => a.Name.StartsWith("KeyBustDispenser", StringComparison.Ordinal) &&
+                        Vec.Distance(a.Grid, cp.Grid) <= 46)) continue;
+                    if (Point(cp, "local/bust/" + cp.Id, "Контрольная точка у бюста", Near) is { } leg) return leg;
+                }
+                return null;
             case "G5_town":
                 // Reward legs have priority in NextGoal, and still require their own evidence.
                 if (_origin is "G5_13" or "G5_16")
@@ -318,8 +416,16 @@ public sealed partial class CampaignGuide
                 if (Known("G6_6_1"))
                     return _origin == "G6_6_1" && _legs.Contains("viaPortal")
                         ? Portal("владения Зверя") : Point(Find("Waypoint"), "beastWaypoint");
-                return Point(Find("HoodedMentorAct6TownStart"), "dreamMentor", "Незнакомец → Corrupted Expanse", 17)
+                var mentor = Find("HoodedMentorAct6TownStart");
+                var expanse = Point(mentor, "dreamMentor", "Незнакомец → Corrupted Expanse", 17)
                     ?? Point(Find("AreaTransition_Animate"), "expanse");
+                if (expanse != null || !_legs.Contains("dreamMentor") || mentor == null ||
+                    Tile("G6_Town_Main_01") is not { } center) return expanse;
+                if (Vec.Dot(center.Center - player, center.Center - mentor.Value.Grid) <= 0 ||
+                    Vec.Distance(center.Center, player) <= Near)
+                    _legs.Add("local/townCenter");
+                return _legs.Contains("local/townCenter") ? null
+                    : Mark("G6_Town_Main_01", "townCenter", "Через центр к выходу в Corrupted Expanse");
             case "G6_6_2" when _passed.Contains("beast"):
                 return Point(Find("DoryaniEndgameTransition"), "epilogueDoryani", "Дориани → убежище Зиккурата", 17)
                     ?? Point(Find("AreaTransitionEndgameTown"), "epilogueExit", "Убежище Зиккурата → книга +2");

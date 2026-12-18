@@ -12,6 +12,10 @@ public sealed partial class CampaignGuide
         _held.Clear();
         _held.UnionWith(items);
         _items.UnionWith(_held);
+        // Reaching Kaimana on the island does not prove a hand-in. An actual fin in
+        // Kingsmarch reopens this leg once per visit, including after a saved approach.
+        if (_area == "G4_town" && _held.Contains("GreatWhiteOneDrop") && _legs.Add("local/fin"))
+            _reached.Remove("kaimana");
         if (_held.Contains("MastodonTusks")) _passed.Add("tusks");
         if (_held.Contains("EssenceOfTheWaterGod")) _passed.UnionWith(["keth", "water"]);
         if (_held.Contains("VaalSoulGem")) _passed.UnionWith(["core", "sanctum", "barrens"]);
@@ -58,6 +62,7 @@ public sealed partial class CampaignGuide
         "G1_town" when Known("G1_4") => "Грелвуд → Красная долина → Ржавый король",
         "G1_town" => "Выйти в Clearfell",
         "G1_5" when Known("rust") => "Забрать шипы → Ренли в лагере",
+        "G1_5" when key == null => "Найти квестовые объекты → Ржавый король",
         "G1_8" when Known("draven") => "Выход из мавзолея → кладбище",
         "G1_9" when Known("asinia") => "Выход из гробницы → кладбище",
         "G1_8" or "G1_9" when key == null => "Победить босса и вернуться через выход",
@@ -113,7 +118,9 @@ public sealed partial class CampaignGuide
         "G5_8_2" => "Сердце → босс → разбить череп +40 духа",
         "G5_4" => "Армандо → использовать книгу +2",
         "G5_11" when key == "dining" => "Установить четыре бюста → Сиро",
+        "G5_11" when key == null => "Найти бюсты · осталось " + Enumerable.Range(1,4).Count(i => !Known("bust" + i)),
         "G6_town" when Known("G6_6_1") => "Вернуться к Зверю через портал или путевую точку",
+        "G6_town" when _legs.Contains("dreamMentor") => "Выход в Corrupted Expanse",
         "G6_town" => "Незнакомец → Corrupted Expanse",
         "G6_1" when key == "oriana" => "Незнакомец → сон Орианы",
         "G6_2" or "G6_3" or "G6_4" when key == null => "Открыть кокон → поговорить → вернуться",

@@ -36,8 +36,9 @@ public sealed partial class CampaignGuide
     // Only fixed objects already located in this visit can survive gaps in entity snapshots.
     public Vec? StaticTarget(string id) =>
         _inArea && !_suppressed && _current is { } g && g.Id == id && g.Rule.Selector == "entity"
-        && (g.Rule.Stage == TravelStage && g.Rule.Key != "zalmarath" || g.Rule.Key is "mausoleumExit" or "tombExit" or "una" or "renly" or "navali"
-            or "bust1" or "bust2" or "bust3" or "bust4" or "vial" or "veronica" or "tujen" or "finalBook")
+        && (g.Rule.Stage == TravelStage || g.Rule.Key is "mausoleumExit" or "tombExit" or "una" or "renly" or "navali"
+            or "bust1" or "bust2" or "bust3" or "bust4" or "vial" or "veronica" or "tujen" or "finalBook"
+            or "waterControl" or "venom" or "servi" or "kaimana" or "mentor")
         ? g.Grid : null;
 
     // Distance to the centre of a landmark, not an interaction or reward flag.
@@ -280,7 +281,7 @@ public sealed partial class CampaignGuide
         {
             // Door identities and an arrival portal are only meaningful in their original instance.
             _legs.RemoveWhere(key => key is "viaPortal" or "arrived" or "returning" or "chaosChest" or "trialArrival"
-                || key.StartsWith("door/", StringComparison.Ordinal));
+                || key.StartsWith("door/", StringComparison.Ordinal) || key.StartsWith("local/", StringComparison.Ordinal));
         }
         _anchors.Clear();
         _area = area;
@@ -360,6 +361,12 @@ public sealed partial class CampaignGuide
         if (_current?.Rule.Stage == TravelStage) _current = null;
         ObserveTravel(player, entities);
         var result = NextGoal(player, marks, entities);
+        if (_current?.Rule.Key is "farm" or "templar" or "den" or "cradle" or "square" &&
+            RefineExit(player, _current) is { } precise)
+        {
+            _current = precise;
+            result = precise.Id;
+        }
         if (_nearby != null && (!Arrived(_nearby, player) ||
             !_nearby.Rule.Needs.All(Eligible))) _nearby = null;
         if (result == null && _nearby == null && _travelNames.Length != 0)
@@ -376,6 +383,40 @@ public sealed partial class CampaignGuide
                              IReadOnlyList<Poe2Live.EntityDot> entities)
     {
         if (_rules.Length == 0) return null;
+        // Keep the altar location while the inventory is catching up. Walking away
+        // still allows the onward exit without a confirmed sacrifice.
+        if (_current is { Rule.Key: "dagger" } dagger && Known("SacrificialHeart") &&
+            !Known("AggoratDagger") && (Arrived(dagger, player) ||
+                (_reached.Contains("dagger") && Vec.Distance(player, dagger.Grid) <= 46)))
+        {
+            _reached.Add("dagger");
+            return dagger.Id;
+        }
+        if (_area == "G1_5") return null; // Multiple checkpoints, only the boss confirms completion.
+        if (_area == "G3_2_2" && !Known("drain") && WaterwayLeg(player) is { } lever)
+        {
+            _current = lever;
+            return lever.Id;
+        }
+        if (_area == "G3_5" && _origin != "G3_10_Airlock" && !Known("G3_10_Airlock") &&
+            _anchors.Values.FirstOrDefault(a => a.Name == "ChaosTempleTransition" &&
+                Vec.Distance(player, a.Grid) <= 4 * 23) is { Id: > 0 } chaos)
+        {
+            _current = new(new(_area, "G3_10_Airlock", TravelStage, [], "chaosDetour", "entity",
+                chaos.Name, "Вход в испытание Хаоса · по желанию"), "e:" + chaos.Id, chaos.Grid, chaos.Id);
+            return _current.Id;
+        }
+        if (_area == "G6_1")
+        {
+            // Honour an approach to a different unfinished dream. Do not mark a rescue.
+            var approach = ApproachedDream(player, marks);
+            if (approach != null)
+            {
+                _current = approach;
+                _pendingTransition = null;
+                return approach.Id;
+            }
+        }
         // Follow a nearby onward exit if the player bypassed a detour or missed the boss
         // samples. Do not advance the missing prerequisite in the save.
         var exitKey = _area switch
@@ -389,7 +430,8 @@ public sealed partial class CampaignGuide
             // Select in the vicinity of the exit and keep it through small position changes.
             var radius = _current?.Rule == exit || _pendingTransition == exit ? 8 * 23 : 6 * 23;
             foreach (var m in marks)
-                if (TileMatches(exit, m) && Vec.DistanceSquared(player, m.Center) <= radius * radius)
+                if (TileMatches(exit, m) && (Vec.DistanceSquared(player, m.Center) <= radius * radius ||
+                    OnwardEvidence(player, m, marks)))
                 {
                     if (_current?.Rule != exit || _current.Grid != m.Center)
                         _current = new(exit, "t:" + m.Key, m.Center);
@@ -474,7 +516,13 @@ public sealed partial class CampaignGuide
             }
             else
             {
-                if (r.Key == "totems")
+                if (r.Key == "sacrifice" && marks.Any(m => m.CuratedName == "Sacrificial Dagger (+2 Passive)"))
+                {
+                    foreach (var m in marks)
+                        if (m.CuratedName == "Sacrificial Dagger (+2 Passive)")
+                            _choices.Add(new(r with { Match = m.CuratedName }, "t:" + m.Key, m.Center));
+                }
+                else if (r.Key == "totems")
                 {
                     // All three Halls entrances share a label. Rebind by ordinal only within this instance.
                     var trials = marks.Where(m => TileMatches(r, m)).OrderBy(m => m.Center.X)
@@ -487,7 +535,8 @@ public sealed partial class CampaignGuide
                         }
                 }
                 else foreach (var m in marks)
-                    if (TileMatches(r,m)) _choices.Add(new(r, "t:" + m.Key, m.Center));
+                    if (TileMatches(r,m) && !(r.Key == "sacrifice" &&
+                        Path.GetFileNameWithoutExtension(m.Path) == "Aggorat_AtziriAltar_01")) _choices.Add(new(r, "t:" + m.Key, m.Center));
             }
             if (_choices.Count == before)
             {
@@ -548,6 +597,7 @@ public sealed partial class CampaignGuide
     {
         "mausoleumExit" or "tombExit" when _fighting => true,
         "tujen" when DarkMistsPending => true,
+        "armando" or "blight" when _legs.Contains("local/bossDown") => true,
         "barrens" or "wetlands" => Known("sanctum"),
         _ => Known(rule.Key)
     };
