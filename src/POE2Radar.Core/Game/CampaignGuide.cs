@@ -3,13 +3,18 @@ using Vec = System.Numerics.Vector2;
 namespace POE2Radar.Core.Game;
 
 /// <summary>Provisional directions. Reaching a waypoint is not proof of quest completion.</summary>
-public sealed class CampaignGuide
+public sealed partial class CampaignGuide
 {
     private sealed record Rule(string Area, string Destination, int Stage, string[] Needs,
-        string Key, string Selector, string Match);
+        string Key, string Selector, string Match, string? Hint = null);
     private sealed record Goal(Rule Rule, string Id, Vec Grid, uint EntityId = 0);
     private readonly Dictionary<string, Rule[]> _areas;
     private readonly HashSet<string> _passed = new();
+    private readonly HashSet<string> _reached = new();
+    private readonly HashSet<string> _visited = new();
+    private readonly HashSet<string> _items = new();
+    private bool Known(string key) => _passed.Contains(key) || _reached.Contains(key)
+        || _visited.Contains(key) || _items.Contains(key);
     private readonly HashSet<string> _tileNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<Goal> _choices = new();
     private string _area = "";
@@ -17,6 +22,7 @@ public sealed class CampaignGuide
     private bool _inArea;
     private Rule[] _rules = [];
     private Goal? _current;
+    private Goal? _nearby;
     private Rule? _pendingTransition;
     private readonly string? _progressDirectory;
     private string _character = "", _league = "";
@@ -41,16 +47,35 @@ public sealed class CampaignGuide
             rules.Add(new(f[0], f[1], int.Parse(f[2]), f[3].Split(' ', StringSplitOptions.RemoveEmptyEntries),
                 f[4], f[5], f[6]));
         }
+        using var bonus = new StreamReader(asm.GetManifestResourceStream(asm.GetManifestResourceNames()
+            .Single(s => s.EndsWith(".objectives.csv", StringComparison.Ordinal)))!);
+        bonus.ReadLine();
+        while (bonus.ReadLine() is { } line)
+        {
+            var f = line.Split(',');
+            if (f.Length != 7) throw new InvalidDataException(line);
+            rules.Add(new(f[0], f[1], 0, f[3].Split(' ', StringSplitOptions.RemoveEmptyEntries),
+                f[2], f[4], f[5], f[6]));
+        }
         _areas = rules.GroupBy(r => r.Area).ToDictionary(g => g.Key, g => g.ToArray());
     }
 
+    internal string Character => _character;
+    public bool IsCampaign => _inArea && CampaignArea(_area);
+    private static bool CampaignArea(string area) => area is "G_Endgame_Town" or ['G', >= '1' and <= '6', '_', ..];
+
     public bool Active => _inArea && _rules.Length > 0 && (_progressDirectory is null || _character.Length > 0);
-    public bool UsesEntities => Active && _rules.Any(r => r.Selector == "entity");
+    private string? Rescue => _area switch
+    {
+        "G6_2" => "AsalaDreamRescue", "G6_3" => "DoryaniDreamRescue",
+        "G6_4" => "TavakaiDreamRescue", _ => null
+    };
+    public bool UsesEntities => Active && (Rescue != null || _rules.Any(r => r.Selector == "entity"));
     public bool WantsEntity(string metadata)
     {
         foreach (var rule in _rules)
             if (rule.Selector == "entity" && MetadataMatches(rule, metadata)) return true;
-        return false;
+        return Rescue is { } rescue && NameMatches(metadata, rescue);
     }
 
     public void Suppress() => _suppressed = true;
@@ -69,6 +94,12 @@ public sealed class CampaignGuide
         _character = character;
         _league = league;
         _passed.Clear();
+        _reached.Clear();
+        _visited.Clear();
+        _items.Clear();
+        _held.Clear();
+        ObjectiveText = null;
+        _nearby = null;
         _area = "";
         _instance = 0;
         _inArea = false;
@@ -84,9 +115,23 @@ public sealed class CampaignGuide
             if (_progressFile?.Load() is { } saved)
             {
                 _passed.UnionWith(saved.Passed);
+                if (saved.Reached is null)
+                {
+                    if (saved.Area is "G3_3" or "G3_2_1" or "G3_6_1" or "G3_6_2" or "G3_town")
+                        _passed.ExceptWith(["core", "sanctum"]);
+                    if (saved.Area is "G1_7" or "G1_8" or "G1_9" or "G1_town" && !_passed.Contains("gate"))
+                        _passed.ExceptWith(["mausoleum", "tomb", "draven", "asinia"]);
+                    // Legacy saves inferred rescues from a selected exit. Recheck ambiguous dreams.
+                    if (saved.Area is not ("G6_5" or "G6_6_1" or "G6_6_2" or "G_Endgame_Town"))
+                        _passed.ExceptWith(["asala", "tavakai", "thaumaturge", "cocoon1", "cocoon2", "cocoon3"]);
+                }
+                _reached.UnionWith(saved.Reached ?? []);
+                _visited.UnionWith(saved.Visited ?? []);
+                _items.UnionWith(saved.Items ?? []);
                 _area = saved.Area;
                 _rules = _areas.GetValueOrDefault(_area) ?? [];
-                _pendingTransition = _rules.FirstOrDefault(r => r.Key == saved.Pending);
+                if (saved.Reached != null || _area != "G6_1")
+                    _pendingTransition = _rules.FirstOrDefault(r => r.Key == saved.Pending);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
@@ -105,7 +150,10 @@ public sealed class CampaignGuide
             {
                 Character = _character, League = _league, Area = _area,
                 Pending = (_current?.Rule ?? _pendingTransition)?.Key,
-                Passed = _passed.Order(StringComparer.Ordinal).ToArray()
+                Passed = _passed.Order(StringComparer.Ordinal).ToArray(),
+                Reached = _reached.Order(StringComparer.Ordinal).ToArray(),
+                Visited = _visited.Order(StringComparer.Ordinal).ToArray(),
+                Items = _items.Order(StringComparer.Ordinal).ToArray()
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -118,7 +166,7 @@ public sealed class CampaignGuide
     public void SetProgress(string key, bool passed)
     {
         if (passed) _passed.Add(key);
-        else _passed.Remove(key);
+        else { _passed.Remove(key); _reached.Remove(key); }
         _current = null;
         _pendingTransition = null;
         SaveProgress();
@@ -132,20 +180,38 @@ public sealed class CampaignGuide
         if (_inArea && _area == area && _instance == instance) return;
         var previous = _current?.Rule ?? _pendingTransition;
         if (_area == area) _current = null;
-        // Barrens records entry; Sanctum records the later core traversal. Other
-        // branch keys with dependents wait for their inner return goal, including town detours.
-        if (previous is { } old && old.Destination == area && old.Area != area && old.Key != "sanctum" &&
-            (!_rules.Any(next => next.Needs.Contains(old.Key)) || old.Key == "barrens"))
-            _passed.Add(old.Key);
-        if (_area == "G1_5" && area == "G1_town" && _passed.Contains("rust")) _passed.Add("spikes");
-        if (_area == "G3_6_2" && _passed.Contains("core")) _passed.Add("sanctum");
-        if (_areas.TryGetValue(area, out var returning))
-        {
+        // An ordinary exit is reusable. Choosing a transition never proves a rescue.
+        // Old saves may still contain permanent flags for these one-way directions.
+        _areas.TryGetValue(area, out var returning);
+        if (returning != null)
             foreach (var r in returning)
-                if (r.Destination != area && _areas.TryGetValue(r.Destination, out var innerRules) &&
-                    innerRules.Any(inner => _passed.Contains(inner.Key) && inner.Destination == area))
-                    _passed.Add(r.Key);
+                if (r.Hint == null && r.Destination != area && !returning.Any(next => next.Needs.Contains(r.Key))
+                    && r.Key is not ("mausoleum" or "tomb" or "cocoon1" or "cocoon2" or "cocoon3" or "sanctum"))
+                    _passed.Remove(r.Key);
+
+        if (CampaignArea(area)) _visited.Add(area);
+        if (area == "G1_town" && Known("rust")) _passed.Add("spikes");
+        if (area == "G1_7")
+        {
+            if (Known("mausoleumExit")) _passed.Add("draven");
+            if (Known("tombExit")) _passed.Add("asinia");
         }
+        if (area == "G1_8" && !Known("mausoleumExit")) _reached.Remove("mausoleum");
+        if (area == "G1_9" && !Known("tombExit")) _reached.Remove("tomb");
+        if (area == "G3_2_1") _passed.Add("barrens");
+        if (area == "G3_6_2" && !Known("sanctum")) _reached.Remove("core");
+        if (area == "G3_2_2" || Known("VaalSoulGem") || _passed.Contains("core"))
+            _passed.UnionWith(["barrens", "sanctum"]);
+        if (area == "G6_1")
+        {
+            if (Known("cocoon1")) _passed.Add("asala");
+            if (Known("cocoon2")) _passed.Add("thaumaturge");
+            if (Known("cocoon3")) _passed.Add("tavakai");
+        }
+        if (area is "G6_5" or "G6_6_1" or "G6_6_2" or "G_Endgame_Town")
+            _passed.UnionWith(["asala", "thaumaturge", "tavakai"]);
+        _held.Clear();
+        _nearby = null;
         _area = area;
         _instance = instance;
         _inArea = true;
@@ -169,7 +235,20 @@ public sealed class CampaignGuide
     public string? Next(Vec player, IReadOnlyList<Poe2Live.Landmark> marks,
                         IReadOnlyList<Poe2Live.EntityDot> entities)
     {
+        ObjectiveText = null;
+        if (!IsCampaign || _suppressed || player == Vec.Zero || (_progressDirectory != null && _character.Length == 0))
+            return null;
+        if (Rescue is { } rescue && entities.Any(e => NameMatches(e.Metadata, rescue)
+                && Vec.DistanceSquared(e.Grid, player) <= Near * Near))
+        {
+            _passed.Add(_rules.Single(r => r.Destination == "G6_1").Key);
+            _reached.Add(_rules.Single(r => r.Destination == _area).Key);
+            _current = null;
+        }
         var result = NextGoal(player, marks, entities);
+        if (_nearby != null && (Vec.DistanceSquared(_nearby.Grid, player) > Near * Near ||
+            !_nearby.Rule.Needs.All(Eligible))) _nearby = null;
+        ObjectiveText = Describe(_nearby?.Rule ?? _current?.Rule);
         SaveProgress();
         return result;
     }
@@ -177,8 +256,14 @@ public sealed class CampaignGuide
     private string? NextGoal(Vec player, IReadOnlyList<Poe2Live.Landmark> marks,
                              IReadOnlyList<Poe2Live.EntityDot> entities)
     {
-        if (!Active || _suppressed || player == Vec.Zero) return null;
+        if (_rules.Length == 0) return null;
         // Freeze the chosen cluster until reached. Do not select by distance every tick.
+        if (_current is { } selected && (Done(selected.Rule) || !selected.Rule.Needs.All(Eligible)))
+            _current = null;
+        if (_current != null && _current.Rule.Hint == null && entities.Count != 0 &&
+            _rules.Any(r => r.Hint != null && r.Selector == "entity" && !Done(r)
+                && r.Needs.All(Eligible) && entities.Any(e => Matches(r, e))))
+            _current = null;
         if (_current is { } current)
         {
             if (current.Rule.Selector == "entity")
@@ -187,7 +272,12 @@ public sealed class CampaignGuide
                 foreach (var e in entities)
                 {
                     if (e.Id != current.EntityId || !Matches(current.Rule, e)) continue;
-                    if (e.IconComplete || e.Opened) _passed.Add(current.Rule.Key);
+                    if (current.Rule.Hint != null && Vec.DistanceSquared(e.Grid, player) <= Near * Near)
+                    {
+                        _reached.Add(current.Rule.Key);
+                        _nearby = current with { Grid = e.Grid };
+                    }
+                    else if (current.Rule.Hint == null && (e.IconComplete || e.Opened)) _passed.Add(current.Rule.Key);
                     else found = true;
                     break;
                 }
@@ -198,7 +288,9 @@ public sealed class CampaignGuide
                      Vec.DistanceSquared(player, current.Grid) <= Near * Near)
             {
                 // Local waypoint reached. Quest/reward state remains unknown.
-                _passed.Add(current.Rule.Key);
+                _reached.Add(current.Rule.Key);
+                if (current.Rule.Hint != null) _nearby = current;
+                if (current.Rule.Key.StartsWith("totems/") && TrialsVisited()) _reached.Add("totems");
                 _current = null;
             }
             else
@@ -212,7 +304,7 @@ public sealed class CampaignGuide
         // Resolve completed objects first so the final interaction can expose the next stage on this tick.
         foreach (var r in _rules)
         {
-            if (r.Selector != "entity" || _passed.Contains(r.Key)) continue;
+            if (r.Hint != null || r.Selector != "entity" || _passed.Contains(r.Key)) continue;
             foreach (var e in entities)
                 if ((e.Opened || e.IconComplete) && Matches(r, e)) { _passed.Add(r.Key); break; }
         }
@@ -220,8 +312,9 @@ public sealed class CampaignGuide
         int stage = int.MaxValue;
         foreach (var r in _rules)
         {
-            if (_passed.Contains(r.Key) || r.Stage > stage || !r.Needs.All(_passed.Contains)) continue;
-            if (r.Stage < stage) { _choices.Clear(); stage = r.Stage; }
+            if (Done(r) || r.Stage > stage || !r.Needs.All(Eligible)) continue;
+            // An unobserved bonus must never mask a real story target.
+            int before = _choices.Count;
             if (r.Selector == "entity")
             {
                 foreach (var e in entities)
@@ -232,9 +325,27 @@ public sealed class CampaignGuide
             }
             else
             {
-                foreach (var m in marks)
+                if (r.Key == "totems")
+                {
+                    // All three Halls entrances share a label. Rebind by ordinal only within this instance.
+                    var trials = marks.Where(m => TileMatches(r, m)).OrderBy(m => m.Center.X)
+                        .ThenBy(m => m.Center.Y).ToArray();
+                    if (trials.Length == 3)
+                        for (int i = 0; i < trials.Length; i++)
+                        {
+                            var trial = r with { Key = TrialKey(i) };
+                            if (!Done(trial)) _choices.Add(new(trial, "t:" + trials[i].Key, trials[i].Center));
+                        }
+                }
+                else foreach (var m in marks)
                     if (TileMatches(r,m)) _choices.Add(new(r, "t:" + m.Key, m.Center));
             }
+            if (_choices.Count == before)
+            {
+                if (r.Hint == null && r.Stage < stage) { _choices.Clear(); stage = r.Stage; }
+                continue;
+            }
+            if (r.Stage < stage) { _choices.RemoveRange(0, before); stage = r.Stage; }
         }
         _current = _choices.Where(g => g.Rule.Key == _pendingTransition?.Key)
             .MinBy(g => Vec.DistanceSquared(player, g.Grid)) ?? ChooseFirst(player, marks);
@@ -253,7 +364,9 @@ public sealed class CampaignGuide
         if (keys.Count != _choices.Count || keys.Count > 4)
             return _choices.MinBy(c => Vec.DistanceSquared(player, c.Grid));
         var exit = _rules.FirstOrDefault(r => r.Needs.Length > 0 &&
-            r.Needs.Any(keys.Contains) && r.Needs.All(k => keys.Contains(k) || _passed.Contains(k)));
+            r.Needs.Any(keys.Contains) && r.Needs.All(k => keys.Contains(k) || Known(k)));
+        if (exit == null && _choices.All(g => g.Rule.Hint != null))
+            exit = _rules.FirstOrDefault(r => r.Hint == null && !Done(r) && r.Needs.All(Eligible));
         Vec? end = null;
         if (exit != null)
             foreach (var m in marks)
@@ -279,7 +392,25 @@ public sealed class CampaignGuide
     private static bool Matches(Rule r, Poe2Live.EntityDot e)
         => MetadataMatches(r, e.Metadata);
 
+    private string TrialKey(int i) => $"totems/{_instance}/{i}";
+    private bool TrialsVisited() => Enumerable.Range(0, 3).All(i => Known(TrialKey(i)));
+
+    private bool Done(Rule rule) => rule.Key switch
+    {
+        "barrens" or "wetlands" => Known("sanctum"),
+        _ => Known(rule.Key)
+    };
+    private bool Eligible(string key) => key.StartsWith('!') ? !Known(key[1..]) : Known(key);
+
     private static bool MetadataMatches(Rule r, string metadata)
-        => metadata.Length > r.Match.Length && metadata[^(r.Match.Length + 1)] == '/' &&
-           metadata.EndsWith(r.Match, StringComparison.OrdinalIgnoreCase);
+        => r.Match.Contains('|') ? r.Match.Split('|').Any(name => NameMatches(metadata, name))
+            : NameMatches(metadata, r.Match);
+
+    private static bool NameMatches(string metadata, string name)
+    {
+        var stem = Path.GetFileName(metadata.AsSpan());
+        int instance = stem.IndexOf('@');
+        if (instance >= 0) stem = stem[..instance];
+        return stem.Equals(name.AsSpan(), StringComparison.OrdinalIgnoreCase);
+    }
 }

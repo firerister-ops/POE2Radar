@@ -12,6 +12,9 @@ internal sealed class CampaignProgress
     [JsonPropertyName("area")] public required string Area { get; init; }
     [JsonPropertyName("pending")] public string? Pending { get; init; }
     [JsonPropertyName("passed")] public required string[] Passed { get; init; }
+    [JsonPropertyName("reached")] public string[]? Reached { get; init; }
+    [JsonPropertyName("visited")] public string[]? Visited { get; init; }
+    [JsonPropertyName("items")] public string[]? Items { get; init; }
 }
 
 internal sealed class CampaignProgressFile(string directory, string character, string league)

@@ -1333,7 +1333,10 @@ public sealed class RadarApp : IDisposable
         var areaLevel = _live.AreaLevel(areaInstance);
         var areaCode = _live.AreaCode(areaInstance);
         if (_campaign is { } guide && guide.SelectCharacter(_live.PlayerName(localPlayer), _live.LeagueName(areaInstance)))
+        {
             guide.Enter(areaCode, areaHash);
+            if (areaCode.Length > 0) _live.ObserveQuestItems(areaInstance, guide);
+        }
         var player = _live.PlayerGrid(localPlayer) ?? NumVec2.Zero;
         _worldPlayer = player;   // for off-thread replans (EnqueueReplan)
 

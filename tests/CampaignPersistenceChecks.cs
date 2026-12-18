@@ -89,11 +89,40 @@ static class CampaignPersistenceChecks
             interrupted.Enter("G6_2", 3);
             check(interrupted.Next(here, inner, []) == "t:" + inner[1].Key,
                 "persistence: unfinished dream resumes at its cocoon");
+            var early = new CampaignGuide(directory);
+            early.SelectCharacter("Dream", "League");
+            early.Enter("G6_1", 4);
+            check(early.Next(here, dreams, []) == "t:" + dreams[0].Key,
+                "persistence: restart 51 cells before cocoon keeps Asala unfinished");
+            var second = new CampaignGuide(directory);
+            second.SelectCharacter("Dream", "League");
+            second.Enter("G6_2", 5);
+            check(second.Next(here, inner, []) == "t:" + inner[1].Key,
+                "persistence: repeat restart keeps the inner goal");
+            second.Next(inner[1].Center, inner, [new Poe2Live.EntityDot(99, 0, inner[1].Center,
+                default, default, "Metadata/NPC/Four_Act6/AsalaDreamRescue", 0, 0, true, 0, default, false)]);
             var afterCocoon = new CampaignGuide(directory);
             afterCocoon.SelectCharacter("Dream", "League");
             afterCocoon.Enter("G6_1", 4);
             check(afterCocoon.Next(here, dreams, []) == "t:" + dreams[1].Key,
                 "persistence: saved cocoon transition restores outer branch after restart");
+
+            var handin = new CampaignGuide(directory);
+            handin.SelectCharacter("Fin", "League");
+            handin.Enter("G4_3_1", 1);
+            handin.ObserveItems(["GreatWhiteOneDrop"]);
+            handin.ObserveItems([]);
+            var handinRestart = new CampaignGuide(directory);
+            handinRestart.SelectCharacter("Fin", "League");
+            handinRestart.Enter("G4_town", 2);
+            var kaimana = new Poe2Live.EntityDot(17, 0, here, default, default,
+                "Metadata/NPC/Four_Act4/KaruiMedicineWomanKingsmarch", 0, 0, true, 0, default, false);
+            check(handinRestart.Next(here, [], [kaimana]) == "e:17",
+                "persistence: absence is not proof of exchanging the fin");
+            handinRestart.SelectCharacter("New", "League");
+            handinRestart.Enter("G4_town", 2);
+            check(handinRestart.Next(here, [], [kaimana]) == null,
+                "persistence: inventory history belongs to its character");
 
             var objects = new CampaignGuide(directory);
             objects.SelectCharacter("Busts", "League");
@@ -119,6 +148,35 @@ static class CampaignPersistenceChecks
             internationalRestart.Enter("G6_1", 2);
             check(internationalRestart.Next(here, dreams, []) == "t:" + dreams[1].Key,
                 "persistence: Unicode identity is independent of filename characters");
+
+            var legacyDirectory = Path.Combine(temporary, "legacy");
+            var legacy = new CampaignGuide(legacyDirectory);
+            legacy.SelectCharacter("Old", "League");
+            legacy.Enter("G6_1", 1);
+            var legacyFile = Directory.GetFiles(legacyDirectory).Single();
+            File.WriteAllText(legacyFile, """
+                {"character":"Old","league":"League","area":"G6_1","pending":"tavakai",
+                 "passed":["woods","sekhema","asala","cocoon1"]}
+                """);
+            var migrated = new CampaignGuide(legacyDirectory);
+            migrated.SelectCharacter("Old", "League");
+            migrated.Enter("G6_1", 2);
+            using (var snapshot = JsonDocument.Parse(File.ReadAllText(legacyFile)))
+                check(!snapshot.RootElement.GetProperty("passed").EnumerateArray().Any(k => k.GetString()=="asala"),
+                    "persistence: legacy inferred rescue is not treated as verified");
+            check(migrated.Next(here, dreams, []) == "t:" + dreams[0].Key,
+                "persistence: stale next dream is recomputed after migration");
+            migrated.Enter("G1_2", 3);
+            var exit = Tile("woods", 160) with { CuratedName = "The Grelwood" };
+            check(migrated.Next(here, [exit], []) == "t:" + exit.Key,
+                "persistence: legacy forward exits become reusable");
+            migrated.Enter("G5_3_1", 4);
+            migrated.Enter("G5_6", 5);
+            var hideaway = new CampaignGuide(legacyDirectory);
+            hideaway.SelectCharacter("Old", "League");
+            hideaway.Enter("G5_town", 6);
+            check(hideaway.Next(here, [], []) == null && hideaway.ObjectiveText!.Contains("+5% HP") &&
+                hideaway.ObjectiveText.Contains("Cedrus"), "persistence: both Hideaway reminders survive a restart");
 
             var invalidDirectory = Path.Combine(temporary, "invalid");
             var invalid = new CampaignGuide(invalidDirectory);

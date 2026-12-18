@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Game\campaign.csv" />
+    <EmbeddedResource Include="Game\objectives.csv" />
     <EmbeddedResource Include="Game\CustomLandmarks.json" />
     <EmbeddedResource Include="Game\entity_names.json" />
     <EmbeddedResource Include="Game\world_areas.json" />

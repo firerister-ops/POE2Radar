@@ -21,6 +21,42 @@ class CampaignReplay(unittest.TestCase):
         cls.db=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)
         cls.addClassCleanup(cls.db.close)
 
+    def test_supplemental_objectives(self):
+        # The original capture stays immutable. Every added selector must be backed
+        # by a recorded object/layout or an explicit pre-existing radar-only label.
+        game=RADAR/'src/POE2Radar.Core/Game'
+        with (game/'objectives.csv').open(encoding='utf8') as f:
+            rules=list(csv.DictReader(f))
+        self.assertEqual(len(rules),len({(r['area'],r['key']) for r in rules}))
+        self.assertEqual({r['area'][1] for r in rules if r['area']!='G_Endgame_Town'},set('123456'))
+        tiles=set(self.db.execute("""select distinct v.area,t.tdt from visit v join layout l on l.visit=v.id
+            join grid g on g.hash=l.hash join cell c on c.grid=g.id join tile t on c.tile=t.id"""))
+        stems={(a,Path(path).stem) for a,path in tiles if path}
+        labels=list(self.db.execute('select area,tdt,label from landmark'))
+        entities={(a,path.rsplit('/',1)[-1].split('@')[0]) for a,path in self.db.execute(
+            "select distinct area,path from visit v join poi p on p.visit=v.id where path is not null")}
+        missing=set()
+        for row in rules:
+            area,match=row['area'],row['match']
+            with self.subTest(key=row['key'],area=area):
+                self.assertNotEqual(area,'G5_3_1')
+                self.assertTrue(row['hint'])
+                if row['selector']=='entity':
+                    for name in match.split('|'):
+                        self.assertIn((area,name),entities)
+                elif row['selector']=='tile':
+                    self.assertIn((area,match),stems)
+                else:
+                    self.assertEqual(row['selector'],'label')
+                    candidates=[(a,path) for a,path,label in labels if a==area and label==match]
+                    self.assertTrue(candidates)
+                    if tiles.isdisjoint(candidates):
+                        missing.add((area,row['key']))
+        self.assertEqual(missing,{('G1_13_2','tools'),('G2_8','letter'),('G2_9_2','sisters'),
+                                  ('G3_2_1','bog'),('G4_5_2','chapel')})
+        for area,name in [('G6_2','Asala'),('G6_3','Doryani'),('G6_4','Tavakai')]:
+            self.assertIn((area,name+'DreamRescue'),entities)
+
     def test_graph(self):
         self.assertEqual(self.db.execute("pragma foreign_key_check").fetchall(),[])
         for table in ('dependency','route_edge'):

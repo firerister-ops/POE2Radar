@@ -92,11 +92,13 @@ internal sealed class QuestSession(string config) : IQuestSession
                 var manual = _manual;
                 IReadOnlyList<Poe2Live.EntityDot> entities = settings.Quests && manual is null && guide.UsesEntities
                     ? live.Entities(area, player, guide.WantsEntity) : [];
-                var id = manual ?? (settings.Quests && identified ? guide.Next(grid, marks, entities) : null);
+                bool automatic = manual is null && settings.Quests && identified;
+                if (automatic && code.Length > 0) live.ObserveQuestItems(area, guide);
+                var id = manual ?? (automatic ? guide.Next(grid, marks, entities) : null);
                 var goal = Resolve(id, marks, entities);
                 var points = route.Advance(grid, settings.Route ? goal : null, terrain);
                 Publish(new QuestView(character.Length == 0 ? "—" : character, live.AreaName(area),
-                    goal?.Label ?? "—", choices));
+                    (automatic ? guide.ObjectiveText : null) ?? goal?.Label ?? "—", choices));
                 if (!OverlayNative.IsForeground(hwnd) || grid == Vec.Zero || code.Length == 0)
                     renderer.Clear();
                 else
