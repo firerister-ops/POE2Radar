@@ -150,7 +150,7 @@ relog.Enter("G6_1",100);
 Check(relog.Next(here,regenerated,[])=="t:"+regenerated[2].Key,"new instance discards stale current goal");
 var restarted = new CampaignGuide();
 restarted.Enter("G6_1",100);
-Check(restarted.Next(here,dreams,[])=="t:"+dreams[0].Key,"overlay restart has no saved character progress");
+Check(restarted.Next(here,dreams,[])=="t:"+dreams[0].Key,"in-memory-only guide has no saved character progress");
 
 var fourth = new CampaignGuide();
 fourth.Enter("G4_8b",1);
@@ -194,3 +194,5 @@ coreRelog.Next(here,[core],[]);
 coreRelog.Enter("",0);
 coreRelog.Enter("G3_3",1);
 Check(coreRelog.Next(here,[barrens,canal],[])=="t:"+canal.Key,"core return survives login/loading gap");
+
+CampaignPersistenceChecks.Run(Check);

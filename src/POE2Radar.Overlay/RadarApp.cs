@@ -283,7 +283,7 @@ public sealed class RadarApp : IDisposable
         _process = process;
         _reader = reader;
         _settings = RadarSettings.Load();
-        _campaign = campaign ? new CampaignGuide() : null;
+        _campaign = campaign ? new CampaignGuide(Path.Combine(ConfigDir, "campaign")) : null;
         _inputEnabled = inputEnabled;
         _autoFlask = inputEnabled && _settings.AutoFlaskEnabled;
         Console.WriteLine($"Settings: {RadarSettings.FilePath}");
@@ -1332,7 +1332,8 @@ public sealed class RadarApp : IDisposable
         var areaHash = _live.AreaHash(areaInstance);
         var areaLevel = _live.AreaLevel(areaInstance);
         var areaCode = _live.AreaCode(areaInstance);
-        _campaign?.Enter(areaCode, areaHash);
+        if (_campaign is { } guide && guide.SelectCharacter(_live.PlayerName(localPlayer), _live.LeagueName(areaInstance)))
+            guide.Enter(areaCode, areaHash);
         var player = _live.PlayerGrid(localPlayer) ?? NumVec2.Zero;
         _worldPlayer = player;   // for off-thread replans (EnqueueReplan)
 

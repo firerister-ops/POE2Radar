@@ -2,7 +2,7 @@ using Vec = System.Numerics.Vector2;
 
 namespace POE2Radar.Core.Game;
 
-/// <summary>Session-local directions only. Reaching a waypoint is not proof of quest completion.</summary>
+/// <summary>Provisional directions. Reaching a waypoint is not proof of quest completion.</summary>
 public sealed class CampaignGuide
 {
     private sealed record Rule(string Area, string Destination, int Stage, string[] Needs,
@@ -17,11 +17,16 @@ public sealed class CampaignGuide
     private bool _inArea;
     private Rule[] _rules = [];
     private Goal? _current;
+    private Rule? _pendingTransition;
+    private readonly string? _progressDirectory;
+    private string _character = "", _league = "";
+    private CampaignProgressFile? _progressFile;
     private volatile bool _suppressed;
     private const float Near = 17; // half diagonal of a 23x23 tile, in grid cells
 
-    public CampaignGuide()
+    public CampaignGuide(string? progressDirectory = null)
     {
+        _progressDirectory = progressDirectory;
         var asm = typeof(CampaignGuide).Assembly;
         using var stream = asm.GetManifestResourceStream(asm.GetManifestResourceNames()
             .Single(s => s.EndsWith(".campaign.csv", StringComparison.Ordinal)))!;
@@ -39,9 +44,67 @@ public sealed class CampaignGuide
         _areas = rules.GroupBy(r => r.Area).ToDictionary(g => g.Key, g => g.ToArray());
     }
 
-    public bool Active => _inArea && _rules.Length > 0;
+    public bool Active => _inArea && _rules.Length > 0 && (_progressDirectory is null || _character.Length > 0);
     public void Suppress() => _suppressed = true;
     public bool WantsTile(string path) => _tileNames.Contains(Path.GetFileNameWithoutExtension(path));
+
+    // Called with the live character identity before entering/advancing a zone.
+    public bool SelectCharacter(string character, string league)
+    {
+        if (string.IsNullOrEmpty(character) || string.IsNullOrEmpty(league))
+        {
+            Enter("", 0);
+            return false;
+        }
+        if (_character == character && _league == league) return true;
+        SaveProgress();
+        _character = character;
+        _league = league;
+        _passed.Clear();
+        _area = "";
+        _instance = 0;
+        _inArea = false;
+        _rules = [];
+        _current = null;
+        _pendingTransition = null;
+        _choices.Clear();
+        _tileNames.Clear();
+        _suppressed = false;
+        _progressFile = _progressDirectory is null ? null : new(_progressDirectory, character, league);
+        try
+        {
+            if (_progressFile?.Load() is { } saved)
+            {
+                _passed.UnionWith(saved.Passed);
+                _area = saved.Area;
+                _rules = _areas.GetValueOrDefault(_area) ?? [];
+                _pendingTransition = _rules.FirstOrDefault(r => r.Key == saved.Pending);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            Console.Error.WriteLine($"Campaign progress load failed: {ex.Message}");
+        }
+        return true;
+    }
+
+    private void SaveProgress()
+    {
+        if (_progressFile is null) return;
+        try
+        {
+            _progressFile.Save(new CampaignProgress
+            {
+                Character = _character, League = _league, Area = _area,
+                Pending = (_current?.Rule ?? _pendingTransition)?.Key,
+                Passed = _passed.Order(StringComparer.Ordinal).ToArray()
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Campaign progress save failed: {ex.Message}");
+        }
+    }
 
     // Explicit objective observations can override the provisional traversal history.
     public void SetProgress(string key, bool passed)
@@ -49,6 +112,8 @@ public sealed class CampaignGuide
         if (passed) _passed.Add(key);
         else _passed.Remove(key);
         _current = null;
+        _pendingTransition = null;
+        SaveProgress();
     }
 
     public void Enter(string area, uint instance)
@@ -57,12 +122,13 @@ public sealed class CampaignGuide
         // the next real area establishes whether its intended transition was traversed.
         if (string.IsNullOrEmpty(area)) { _inArea = false; _tileNames.Clear(); return; }
         if (_inArea && _area == area && _instance == instance) return;
+        var previous = _current?.Rule ?? _pendingTransition;
         if (_area == area) _current = null;
         // Barrens records entry; Sanctum records the later core traversal. Other
         // branch keys with dependents wait for their inner return goal, including town detours.
-        if (_current is { } old && old.Rule.Destination == area && old.Rule.Area != area && old.Rule.Key != "sanctum" &&
-            (!_rules.Any(next => next.Needs.Contains(old.Rule.Key)) || old.Rule.Key == "barrens"))
-            _passed.Add(old.Rule.Key);
+        if (previous is { } old && old.Destination == area && old.Area != area && old.Key != "sanctum" &&
+            (!_rules.Any(next => next.Needs.Contains(old.Key)) || old.Key == "barrens"))
+            _passed.Add(old.Key);
         if (_area == "G1_5" && area == "G1_town" && _passed.Contains("rust")) _passed.Add("spikes");
         if (_area == "G3_6_2" && _passed.Contains("core")) _passed.Add("sanctum");
         if (_areas.TryGetValue(area, out var returning))
@@ -78,9 +144,11 @@ public sealed class CampaignGuide
         _rules = returning ?? [];
         _suppressed = false;
         _current = null;
+        _pendingTransition = previous?.Area == area && !_passed.Contains(previous.Key) ? previous : null;
         _tileNames.Clear();
         foreach (var r in _rules)
             if (r.Selector == "tile") _tileNames.Add(r.Match);
+        SaveProgress();
     }
 
     private static bool TileMatches(Rule rule, Poe2Live.Landmark mark) => rule.Selector switch
@@ -92,6 +160,14 @@ public sealed class CampaignGuide
 
     public string? Next(Vec player, IReadOnlyList<Poe2Live.Landmark> marks,
                         IReadOnlyList<Poe2Live.EntityDot> entities)
+    {
+        var result = NextGoal(player, marks, entities);
+        SaveProgress();
+        return result;
+    }
+
+    private string? NextGoal(Vec player, IReadOnlyList<Poe2Live.Landmark> marks,
+                             IReadOnlyList<Poe2Live.EntityDot> entities)
     {
         if (!Active || _suppressed || player == Vec.Zero) return null;
         // Freeze the chosen cluster until reached. Do not select by distance every tick.
@@ -152,7 +228,9 @@ public sealed class CampaignGuide
                     if (TileMatches(r,m)) _choices.Add(new(r, "t:" + m.Key, m.Center));
             }
         }
-        _current = ChooseFirst(player, marks);
+        _current = _choices.Where(g => g.Rule.Key == _pendingTransition?.Key)
+            .MinBy(g => Vec.DistanceSquared(player, g.Grid)) ?? ChooseFirst(player, marks);
+        if (_current is not null) _pendingTransition = null;
         return _current?.Id;
     }
 
