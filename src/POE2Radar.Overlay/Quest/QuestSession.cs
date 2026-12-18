@@ -177,7 +177,8 @@ internal sealed class QuestRoute : IDisposable
             foreach (var result in results)
                 if (result.TargetId == request)
                     _tracker.ApplyResult(result.Waypoints, new Vec(result.Goal.x, result.Goal.y));
-        _tracker.Maintain(player);
+        var cells = new POE2Radar.Core.Pathfinding.TerrainCellReader(terrain);
+        _tracker.Maintain(player, cells);
         if (!_tracker.ReplanInFlight && _tracker.ShouldReplan(player, goal.Grid))
         {
             _tracker.MarkReplanRequested(player);

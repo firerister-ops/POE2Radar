@@ -55,9 +55,8 @@ public sealed class AStar
     }
 
     /// <summary>
-    /// Pathfind from <paramref name="start"/> to <paramref name="goal"/>. Snaps either end
-    /// to the nearest walkable cell within ~8 cells if needed. Returns <see cref="Path.NoPath"/>
-    /// after <paramref name="maxNodes"/> dequeues.
+    /// Pathfind from <paramref name="start"/> to <paramref name="goal"/>. A blocked destination uses the closest reachable
+    /// cell found in the 32-cell search window within the node budget.
     /// </summary>
     public Path FindPath(
         ICellReader pf, PathCell start, PathCell goal,
@@ -70,8 +69,16 @@ public sealed class AStar
         var (gx, gy) = (Math.Clamp(goal .X, 0, _width - 1), Math.Clamp(goal .Y, 0, _height - 1));
 
         if (pf.Read(sx, sy) == 0) (sx, sy) = SnapToWalkable(pf, sx, sy);
-        if (pf.Read(gx, gy) == 0) (gx, gy) = SnapToWalkable(pf, gx, gy);
-        if (pf.Read(sx, sy) == 0 || pf.Read(gx, gy) == 0) return Path.NoPath;
+        bool blockedGoal = pf.Read(gx, gy) == 0;
+        if (pf.Read(sx, sy) == 0) return Path.NoPath;
+
+        int minimumDistance = int.MaxValue;
+        if (blockedGoal)
+            for (int y = Math.Max(0, gy-32); y <= Math.Min(_height-1, gy+32); y++)
+                for (int x = Math.Max(0, gx-32); x <= Math.Min(_width-1, gx+32); x++)
+                    if (pf.Read(x,y) != 0)
+                        minimumDistance = Math.Min(minimumDistance, (x-gx)*(x-gx)+(y-gy)*(y-gy));
+        if (minimumDistance == int.MaxValue && blockedGoal) return Path.NoPath;
 
         unchecked { _currentGen++; }
         if (_currentGen == 0) { Array.Clear(_generation); _currentGen = 1; }
@@ -85,15 +92,22 @@ public sealed class AStar
         _generation[startIdx] = _currentGen;
         open.Enqueue(startIdx, Heuristic(sx, sy, gx, gy));
 
+        var bestIdx = -1; var bestDistance = int.MaxValue;
         var dequeued = 0;
         while (open.TryDequeue(out var currentIdx, out _) && dequeued++ < maxNodes)
         {
-            if (currentIdx == goalIdx)
+            if (!blockedGoal && currentIdx == goalIdx)
                 return ReconstructPath(currentIdx, _gScore[currentIdx]);
 
             var cx = currentIdx % _width;
             var cy = currentIdx / _width;
             var currentG = _gScore[currentIdx];
+            if (blockedGoal && Math.Abs(cx-gx) <= 32 && Math.Abs(cy-gy) <= 32)
+            {
+                int dist = (cx-gx)*(cx-gx)+(cy-gy)*(cy-gy);
+                if (dist < bestDistance) { bestDistance = dist; bestIdx = currentIdx; }
+                if (bestDistance == minimumDistance) return ReconstructPath(bestIdx, _gScore[bestIdx]);
+            }
 
             foreach (var (dx, dy, baseCost) in Neighbors)
             {
@@ -103,6 +117,7 @@ public sealed class AStar
 
                 var cellValue = pf.Read(nx, ny);
                 if (cellValue == 0) continue;
+                if (dx != 0 && dy != 0 && (pf.Read(cx + dx, cy) == 0 || pf.Read(cx, cy + dy) == 0)) continue;
 
                 var stepCost  = flatCost ? baseCost : baseCost * (6 - cellValue);
                 var tentative = currentG + stepCost;
@@ -118,7 +133,7 @@ public sealed class AStar
             }
         }
 
-        return Path.NoPath;
+        return bestIdx >= 0 ? ReconstructPath(bestIdx, _gScore[bestIdx]) : Path.NoPath;
     }
 
     /// <summary>

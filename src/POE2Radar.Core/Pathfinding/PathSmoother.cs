@@ -42,26 +42,29 @@ public static class PathSmoother
     }
 
     /// <summary>
-    /// Public LOS check — Bresenham line between two cells against any cell reader. Every cell
+    /// Public LOS check — supercover line between two cells against any cell reader. Every cell
     /// on the segment must have value ≥ <paramref name="minValue"/>.
     /// </summary>
     public static bool HasLineOfSight(ICellReader cells, int ax, int ay, int bx, int by, int minValue = 1)
         => HasLineOfSight(cells, new PathCell(ax, ay), new PathCell(bx, by), minValue);
 
-    /// <summary>Bresenham line — every cell on the segment must satisfy walkability.</summary>
+    // Supercover traversal, including both side cells only on an exact corner crossing.
     private static bool HasLineOfSight(ICellReader pf, PathCell a, PathCell b, int minWalkable)
     {
         int x = a.X, y = a.Y;
-        int dx = Math.Abs(b.X - a.X), sx = a.X < b.X ? 1 : -1;
-        int dy = -Math.Abs(b.Y - a.Y), sy = a.Y < b.Y ? 1 : -1;
-        int err = dx + dy;
-        while (true)
+        int dx = Math.Abs(b.X - x), dy = Math.Abs(b.Y - y);
+        int sx = Math.Sign(b.X - x), sy = Math.Sign(b.Y - y);
+        if (pf.Read(x, y) < minWalkable) return false;
+        long ix = 0, iy = 0;
+        while (ix < dx || iy < dy)
         {
+            long crossing = (1 + 2 * ix) * dy - (1 + 2 * iy) * dx;
+            if (crossing == 0 && (pf.Read(x + sx, y) < minWalkable || pf.Read(x, y + sy) < minWalkable))
+                return false;
+            if (crossing <= 0) { x += sx; ix++; }
+            if (crossing >= 0) { y += sy; iy++; }
             if (pf.Read(x, y) < minWalkable) return false;
-            if (x == b.X && y == b.Y) return true;
-            int e2 = 2 * err;
-            if (e2 >= dy) { err += dy; x += sx; }
-            if (e2 <= dx) { err += dx; y += sy; }
         }
+        return true;
     }
 }

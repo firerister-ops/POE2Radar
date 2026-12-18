@@ -2207,12 +2207,13 @@ public sealed class RadarApp : IDisposable
             }
         }
 
+        var cells = _terrain is { } grid ? new POE2Radar.Core.Pathfinding.TerrainCellReader(grid) : null;
         // (c) Maintain (advance cursor, cheap) + trigger replans. Resolve each id to its live grid; if it
         //     doesn't resolve this tick (despawned / not yet present) keep it selected but skip planning.
         foreach (var id in selected)
         {
             if (!_trackers.TryGetValue(id, out var tracker)) continue;
-            tracker.Maintain(player);
+            tracker.Maintain(player, cells);
             if (!TryResolveTargetGrid(id, out var goal)) continue;
             if (!tracker.ReplanInFlight && tracker.ShouldReplan(player, goal))
                 EnqueueReplan(id, tracker, goal);

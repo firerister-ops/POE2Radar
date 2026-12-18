@@ -142,6 +142,7 @@ internal static class QuestWindowChecks
         Check(objective?.Grid == tile.Center && QuestSession.Resolve("t:stale",[tile],[]) is null, "zone-local landmark identity");
         using var route = new QuestRoute();
         var grid = new Poe2Live.TerrainData(Enumerable.Repeat((byte)1,64*64).ToArray(),64,64);
+        PlannerRegressionChecks.Run(Check);
         var player = new Vec(8,9);
         await Until(() => route.Advance(player,objective,grid).Count > 0);
         Check(route.Advance(player,null,grid).Count == 0, "route switch clears planned points");

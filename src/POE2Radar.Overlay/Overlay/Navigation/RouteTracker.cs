@@ -1,3 +1,4 @@
+using POE2Radar.Core.Pathfinding;
 using NumVec2 = System.Numerics.Vector2;
 
 namespace POE2Radar.Overlay.Navigation;
@@ -53,7 +54,7 @@ public sealed class RouteTracker
     /// node already behind us (which made the first leg point backward). Also records the player position
     /// into the heading history (dropping samples older than the heading window). No A*.
     /// </summary>
-    public void Maintain(NumVec2 playerGrid)
+    public void Maintain(NumVec2 playerGrid, ICellReader? terrain = null)
     {
         PushHistory(playerGrid);
 
@@ -67,11 +68,23 @@ public sealed class RouteTracker
         while (_cursor < _waypoints.Count - 1)
         {
             var a = ToVec(_waypoints[_cursor]);                 // node we're currently heading to
-            if (NumVec2.Distance(playerGrid, a) <= ReachedCells) { _cursor++; continue; }   // reached it
-            var ab = ToVec(_waypoints[_cursor + 1]) - a;        // direction toward the node after
-            if (ab.LengthSquared() > 1e-3f && NumVec2.Dot(playerGrid - a, ab) > 0f) { _cursor++; continue; } // walked past it
-            break;
+            var ab = ToVec(_waypoints[_cursor + 1]) - a;
+            bool past = ab.LengthSquared() > 1e-3f && NumVec2.Dot(playerGrid - a, ab) > 0;
+            if (!past && NumVec2.Distance(playerGrid, a) > ReachedCells) break;
+            if (!Visible(_waypoints[_cursor + 1])) break;
+            _cursor++;
         }
+
+        // The renderer connects the live player directly to the cursor. Discard a stale
+        // route that would cross a wall and let the normal replan cadence replace it.
+        if (!Visible(_waypoints[_cursor]))
+        {
+            _waypoints.Clear();
+            _cursor = 0;
+        }
+
+        bool Visible((int x, int y) p) => terrain == null ||
+            PathSmoother.HasLineOfSight(terrain, (int)playerGrid.X, (int)playerGrid.Y, p.x, p.y);
     }
 
     /// <summary>
