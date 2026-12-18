@@ -103,6 +103,12 @@ public sealed partial class CampaignGuide
         "G1_11" => ("CrowBellBoss_", "crowbell"),
         "G1_12" => ("VoodooKingBoss3", "mists"),
         "G1_15" => ("BaronBossCorruptedWolfForm", "count"),
+        "G2_2" => ("Balbala", "balbala"),
+        "G2_3" => ("PerennialKingHumanBoss", "tower"),
+        "G2_4_1" => ("SerpentClanCasterBoss", "kabala"),
+        "G3_3" => ("QuadrillaBoss", "silver"),
+        "G4_3_1" => ("GreatWhiteOne", "shark"),
+        "G6_5" => ("CountessDreamBoss", "fractured"),
         "G2_10_2" => ("RudjaDreadEngineer", "rudja"),
         "G2_7" => ("TitanBoss", "ruby"),
         "G4_3_2" => ("SirenBoss", "siren"),
@@ -112,9 +118,11 @@ public sealed partial class CampaignGuide
     };
 
     private bool _fighting;
-    public bool UsesEntities => Active && (_travelNames.Length > 0 || Rescue != null || Boss != null || _rules.Any(r => r.Selector == "entity"));
+    public bool UsesEntities => Active && (_drops != null || _travelNames.Length > 0 || Rescue != null || Boss != null || _rules.Any(r => r.Selector == "entity"));
     public bool WantsEntity(string metadata)
     {
+        if (metadata == WorldItem) return _drops != null;
+        if (IsCampaignItem(metadata)) return _drops?.ContainsKey(Path.GetFileName(metadata)) == true;
         foreach (var rule in _rules)
             if (rule.Selector == "entity" && MetadataMatches(rule, metadata)) return true;
         foreach (var name in _travelNames)
@@ -298,6 +306,7 @@ public sealed partial class CampaignGuide
         _current = null;
         _pendingTransition = previous?.Area == area && !_passed.Contains(previous.Key) ? previous : null;
         _tileNames.Clear();
+        _drops = Drops.GetValueOrDefault(area);
         ConfigureTravel();
         foreach (var r in _rules)
             if (r.Selector == "tile") _tileNames.Add(r.Match);
@@ -362,6 +371,15 @@ public sealed partial class CampaignGuide
         }
         if (_current?.Rule.Stage == TravelStage) _current = null;
         ObserveTravel(player, entities);
+        if ((VisibleGoal(player, entities) ?? LocalGoal(player, marks)) is { } signal)
+        {
+            _current = signal;
+            _nearby = null;
+            _pendingTransition = null;
+            ObjectiveText = Describe(signal.Rule);
+            SaveProgress();
+            return signal.Id;
+        }
         var result = NextGoal(player, marks, entities);
         if (_current?.Rule.Key is "freythorn" or "farm" or "templar" or "den" or "cradle" or "square" &&
             RefineExit(player, _current) is { } precise)
@@ -624,6 +642,7 @@ public sealed partial class CampaignGuide
         "tujen" when DarkMistsPending => true,
         "darkMists" when Known("JourneyEndAfflictionDemonBoss") || Known("BlindBeastSkillBook") => true,
         "armando" or "blight" when _legs.Contains("local/bossDown") => true,
+        "chapel" when !_held.Contains("PrisonKey") => true,
         "barrens" or "wetlands" => Known("sanctum"),
         _ => Known(rule.Key)
     };

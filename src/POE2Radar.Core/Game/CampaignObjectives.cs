@@ -30,6 +30,20 @@ public sealed partial class CampaignGuide
                 if (_nearby?.Rule.Key is "dagger" or "sacrifice") _nearby = null;
             }
         }
+        if (_area == "G4_5_1")
+        {
+            if (_held.Contains("PrisonKey")) _legs.Add("local/key");
+            else if (_legs.Remove("local/key")) _legs.Add("local/unlocked");
+        }
+        if (_area == "G2_6" && Known("MedallionHyenaClan") && Known("MedallionSerpentClan") &&
+            !_held.Contains("MedallionHyenaClan") && !_held.Contains("MedallionSerpentClan"))
+        {
+            _reached.Add("relics");
+            if (_current?.Rule.Key == "relics") _legs.Add("local/choose");
+        }
+        if (_held.Contains("CroneDrop")) _reached.Add("beira");
+        if (_held.Contains("SoulCoreConsumable")) _reached.Add("blackjaw");
+        if (_held.Contains("CrowbellSkillBook")) _reached.Add("crowbell");
         if (_held.Contains("MastodonTusks")) _passed.Add("tusks");
         if (_held.Contains("EssenceOfTheWaterGod")) _passed.UnionWith(["keth", "water"]);
         if (_held.Contains("VaalSoulGem")) _passed.UnionWith(["core", "sanctum", "barrens"]);
@@ -48,9 +62,12 @@ public sealed partial class CampaignGuide
             use = item switch
             {
                 "ManorGargoyleDrop" => "Применить награду +20 HP",
+                "CroneDrop" => "Применить награду · +10% холода",
+                "SoulCoreConsumable" => "Применить награду · +10% огня",
+                "SerpentClanCasterBossDrop" or "CrowbellSkillBook" or
                 "QuadrillaSkillBook" or "BlindBeastSkillBook" or "DwarvenPipeBossSkillBook" => "Использовать книгу +2",
                 "SnakeLadyPotionConsumable" => "Выпить снадобье Серви",
-                "SpiritDraught2" => "Разбить череп +30 духа",
+                "SpiritDraught1" or "SpiritDraught2" => "Разбить череп +30 духа",
                 "SpiritDraught3" => "Разбить череп +40 духа",
                 "KaomTotem" => "Применить урок Каома",
                 _ => null
@@ -62,6 +79,8 @@ public sealed partial class CampaignGuide
 
     private string? AreaHint(string? key) => _area switch
     {
+        "G1_town" when _origin == "G1_9" && _legs.Contains("viaPortal") && !Known("asinia") =>
+            "Вернуться через портал в гробницу Азинии",
         "G1_town" when Known("count") => "Незнакомец → акт II",
         "G1_town" when Known("Lute") && !Known("una") => "Уна · отдать лютню → книга +2",
         "G1_town" when Known("rust") && !Known("tree") => "Ренли → Уна → дерево в Грелвуде",
@@ -85,12 +104,20 @@ public sealed partial class CampaignGuide
         "G2_3a" => "Вернуться в караван → каменоломня Маудун",
         "G2_10_2" when _passed.Contains("rudja") => "Освободить Рису → караван",
         "G2_10_2" when key == null => "Руджа → освободить Рису → караван",
-        "G2_3" when key == null => "Ворота Халани → караван → Земли мастодонтов",
+        "G2_3" when _legs.Contains("local/across") => "Асала → к буре → вернуться в караван",
+        "G2_3" when _passed.Contains("tower") => "Найти проход через ворота к буре",
+        "G2_3" when key == null => "Ворота Халани · победить босса у башни → проход к буре",
+        "G2_13" when _origin == "Sanctum_1_Foyer_3" => "Проверить алтарь восхождения → вернуться в караван",
         "G2_13" => "Испытание Сехем · барья Балбалы для восхождения",
         "G2_7" when _passed.Contains("ruby") => "Забрать огненный рубин → караван",
         "G2_7" when key == null => "Залмарат → забрать огненный рубин",
+        "G2_5_2" when Known("MedallionHyenaClan") && Known("MedallionSerpentClan") && Known("MastodonTusks") =>
+            Known("water") ? "Обе реликвии → алтарь в Долине титанов" : "Вернуться в Кет · затем обе реликвии на алтарь",
+        "G2_5_2" when Known("MastodonTusks") && !Known("G2_4_1") => "Караван → Кет · проверить реликвию солнечного клана",
+        "G2_5_2" when Known("MastodonTusks") => "Найти реликвию солнечного клана",
         "G2_5_2" => "Бивни и реликвия солнечного клана",
         "G2_4_1" => "Взять реликвию Кабалы → Затерянный город",
+        "G2_6" when _legs.Contains("local/choose") && key != "grotto" => "Проверить выбор бонуса на алтаре → печати",
         "G2_6" when !Known("relics") => "Печати · обе реликвии на алтарь",
         "G2_8" when !Known("letter") => "Письмо для Шамбрин → Путь скорби",
         "G2_9_2" when !Known("sisters") => "Сёстры Гарухан +10% молнии → Торгул",
@@ -123,7 +150,9 @@ public sealed partial class CampaignGuide
         "G4_4_1" when !Known("navali") => "Дар Навали +5% маны → Залы мёртвых",
         "G4_4_2" => "Три татуировки → Яма → испытание предков",
         "G4_4_3" => "Завершить испытание → применить книгу +2",
-        "G4_5_1" or "G4_5_2" when !Known("chapel") => "Ключ от часовни → Богиня правосудия +30%",
+        "G4_5_1" when _legs.Contains("local/unlocked") && !_legs.Contains("local/statue") =>
+            "Проверить статую Богини правосудия · +30%",
+        "G4_5_1" or "G4_5_2" when !Known("PrisonKey") && !Known("chapel") => "Ключ от часовни → Богиня правосудия +30%",
         "G4_8a" => "Три компонента → открыть проход Арастас",
         "G5_town" => Hideaway(),
         "G5_2" => "Пройти трущобы к цистернам",
@@ -141,7 +170,9 @@ public sealed partial class CampaignGuide
         "G6_1" when key == "oriana" => "Незнакомец → сон Орианы",
         "G6_2" or "G6_3" or "G6_4" when key == null => "Открыть кокон → поговорить → вернуться",
         "G6_2" or "G6_3" or "G6_4" when key?.StartsWith("cocoon") == true => "Победить босса → открыть кокон → поговорить",
-        "G6_5" when Known("fractured") => "Ориана · поднять и использовать книгу +2 → выход",
+        "G6_5" when _passed.Contains("fractured") => "Ориана · проверить награду +2 перед выходом",
+        "G6_5" when Known("fractured") => "Ориана · проверить бой и книгу +2",
+        "G6_6_1" when _origin == "G6_5" => "Проверить +2 за Ориану → к Зверю",
         "G6_6_2" when _passed.Contains("beast") => "Убежище Зиккурата → Дориани · книга +2",
         "G6_6_2" when Known("beast") => "После Зверя → убежище Зиккурата → Дориани",
         "G_Endgame_Town" when Known("G6_6_2") && !Known("finalBook") => "Дориани · взять и использовать книгу +2",
@@ -183,8 +214,8 @@ public sealed partial class CampaignGuide
             "G5_12", "G5_13", "G5_14", "G5_15", "G5_16"]);
         if (late && !Known("G5_3_1") && !Known("G5_6"))
             return "Проверить колесо в цистернах · флакон +5% HP и книгу +2 за Веронику";
-        bool life = Known("G5_3_1") && !Known("vial");
-        bool book = Known("G5_6") && !Known("veronica");
+        bool life = Known("G5_3_1") && !_passed.Contains("vial");
+        bool book = Known("G5_6") && !_passed.Contains("veronica");
         if (life && book) return "Elwynian · флакон +5% HP → Cedrus · книга +2";
         if (life) return "Elwynian → выпить Mysterious Vial · +5% HP";
         if (book) return "Вероника → Cedrus → использовать книгу +2";

@@ -292,6 +292,43 @@ static class CampaignPersistenceChecks
                 "trial: same instance skips a reached door after relog");
             trial.Enter("G3_10", 12);
             check(trial.Next(here, [], [door]) == "e:19", "trial: regenerated instance reuses door ids");
+            CampaignGuide Prison()
+            {
+                var guide = new CampaignGuide(temporary);
+                guide.SelectCharacter("Prison", "League");
+                guide.Enter("G4_5_1", 175);
+                return guide;
+            }
+            var prison = Prison();
+            var stairs = Tile("stairs", 800) with { CuratedName = "Dungeon entrance down" };
+            var statue = Person("GoddessOfJusticeUI", 114, 480);
+            check(prison.Next(here, [stairs], []) == "t:" + stairs.Key, "IV: prison before finding the key");
+            prison.ObserveItems(["PrisonKey"]);
+            check(prison.Next(here, [stairs], [Person("JusticeDoorLocked", 1110, 330)]) == "e:1110",
+                "IV: held key preempts the descent");
+            var unlocked = Prison();
+            unlocked.ObserveItems([]);
+            check(unlocked.Next(here, [stairs], [statue]) == "e:114",
+                "IV: key left the bag across restart, approach the observed statue");
+            var resumedPrison = Prison();
+            var rebound = statue with { Id = 214 };
+            check(resumedPrison.Next(here, [stairs], [rebound]) == "e:214" &&
+                resumedPrison.Next(statue.Grid, [stairs], [rebound]) == "t:" + stairs.Key,
+                "IV: rebind the statue after restart, then resume the descent");
+            var returned = Prison();
+            check(returned.Next(here, [stairs], [statue]) == "t:" + stairs.Key,
+                "IV: no repeated chapel from a historical key");
+            var pending = new CampaignGuide(temporary);
+            pending.SelectCharacter("Pickup", "League");
+            pending.Enter("G2_5_2", 87);
+            var drop = Person("item", 91, 500) with { Metadata = "Metadata/Items/QuestItems/Gallows/Act2/MedallionHyenaClan" };
+            check(pending.Next(here, [], [drop]) == "e:91", "II: select a visible relic");
+            var resumedPickup = new CampaignGuide(temporary);
+            resumedPickup.SelectCharacter("Pickup", "League");
+            resumedPickup.Enter("G2_5_2", 87);
+            check(resumedPickup.Next(here, [], []) == null &&
+                resumedPickup.Next(here, [], [drop with { Id = 92 }]) == "e:92",
+                "II: no saved ground coordinates, rebind only from a new observation");
             check(!Directory.EnumerateFiles(temporary, "*.tmp", SearchOption.AllDirectories).Any(),
                 "persistence: atomic writes leave no temporary files");
         }

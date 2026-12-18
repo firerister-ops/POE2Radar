@@ -51,7 +51,10 @@ internal sealed class CampaignReplay(TextWriter output, string profile)
                 if (current != null) Finish(current, terrain);
                 string area = Text(frame, "areaId"), scope = Text(frame, "areaScope");
                 var instance = uint.Parse(scope.AsSpan(0, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-                var resumed = new CampaignGuide(profile);
+                var resumed = new CampaignGuide(profile)
+                {
+                    ProgressError = (action, error) => throw new InvalidDataException($"Replay profile {action} failed", error)
+                };
                 resumed.SelectCharacter("Replay", "Recorded");
                 _guide.Enter(area, instance);
                 resumed.Enter(area, instance);
@@ -71,7 +74,7 @@ internal sealed class CampaignReplay(TextWriter output, string profile)
                 case "campaign-quest-items" when Text(frame, "error") == "" &&
                     frame.TryGetProperty("campaignQuestItems", out var items):
                     var bag = items.EnumerateArray().Select(i => Text(i, "metadata"))
-                        .Where(m => m.StartsWith("Metadata/Items/QuestItems/Gallows/", StringComparison.Ordinal))
+                        .Where(CampaignGuide.IsCampaignItem)
                         .Select(m => Path.GetFileName(m)).ToArray();
                     _guide.ObserveItems(bag);
                     current.Resumed.ObserveItems(bag);

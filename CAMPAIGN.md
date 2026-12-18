@@ -10,6 +10,28 @@ The four switches start enabled and apply immediately. **Квесты** selects 
 
 Settings live in `config/quest_settings.json` and per-character progress in `config/campaign`. By default each build uses its own directory next to its exe. To share progress with an existing radar installation, use the same absolute `POE2RADAR_CONFIG_DIR` for both. The Quest executable excludes the web dashboard, game input, pricing, loot, combat displays and Atlas UI.
 
+### Quest items and encounter routing
+
+The quest scan resolves the inner item metadata on an observed WorldItem and routes to its outer entity ID and grid. The [area list](src/POE2Radar.Core/Game/CampaignSignals.cs) limits this to recorded quest drops. Removal clears the target. An inventory observation takes precedence over a stale drop. The Barya uses the Sanctum path outside Gallows. Incomplete reads leave the previous inventory intact. The nine timelines contain 261 successful inventory observations out of 263 and no usable objective text in 186 tracker attempts. A visible tracker in PoeScope is not a permanent quest-state API.
+
+- I and II keep Crowbell, Balbala and Kabala in focus during combat. After the Halani boss dies, use the unique observed transition near the tower. After Sekhemas, check the ascension altar before returning. Bring both clan relics to the actual altar and choose a reward.
+- III keeps Silverfist in focus. A unique Machinarium entrance in the Venom Crypts indicates a possible search sector on the recorded layout. The chest takes precedence when observed. The Azak detour also works at the observed Matlan entrance. On return, only levers enter the channel sequence.
+- IV tracks the shark through combat. The prison key redirects the descent to the chapel door. Once it leaves the bag in that instance, approach the observed statue. A historical key does not reopen the chapel.
+- V keeps the life and Veronica reminders after walking past an NPC. VI follows the actual Countess through combat and prompts for the unverified reward at the exit. Neither the vial nor the Oriana reward has an identified item in these captures.
+
+Across the nine December timelines, the comparison with `6ab58e0` covers 243 visits and 329,874 decisions. A separate guide reloaded the character file before each visit. All targets, hints and travel cues matched. Replay now fails on a profile read or write error.
+
+| Act I–VI measurement | Before | After |
+| --- | ---: | ---: |
+| Visits with coordinates out of 219 | 211 | 214 |
+| Decisions with coordinates out of 305,308 | 265,337 | 268,591 |
+| Route starts | 324 | 393 |
+| Exact movement mask, goal cell | 8 | 10 |
+| Exact movement mask, approach | 25 | 67 |
+| Visits with at least one line on the exact mask | 29 | 51 |
+
+The starts include repeated drops and resumed directions. Visits 67 and 87 gained approaches. Visit 110 gained a search sector only. Visits 23 and 25 were already at a return portal, 83 followed the trial, 154 was stationary near a waypoint, and 232 returned after the epilogue. No original timeline contained terrain grids. The movement masks cannot establish full walkability.
+
 ### Recorded approaches and quest progress
 
 - In the Hunting Grounds, the Freythorn landmark selects the branch. A unique nearby transition observed in this visit supplies its exact coordinates. Approaching a confirmed farm gate within 33 cells allows the detour to be skipped without marking the spirit reward complete.
@@ -39,7 +61,7 @@ The A* worker searches for a reachable approach to a blocked destination within 
 
 #### Earlier coverage comparison
 
-The nine recorded timelines replayed against `a25aca8` and `933acb1` with the earlier frame convention cover 243 visits and 329,874 decisions. In the 219 act I–VI visits, at least one concrete target appeared in 211 visits, up from 145. This includes all 40 confirmed and 26 conditional cases from the 73 text-only visits. Five had no useful movement leg. The relic drop in visit 87 and the poison chest in visit 110 still lack a measured target. Visit 232 remains empty on the post-epilogue return. A fresh guide loading the character file before each visit produced the same target, hint and highlight choice as continuous replay. These checks cover target selection. Terrain connectivity and alignment of the frames on a live client still need game-side verification.
+The nine recorded timelines replayed against `a25aca8` and `933acb1` with the earlier frame convention cover 243 visits and 329,874 decisions. In the 219 act I–VI visits, at least one concrete target appeared in 211 visits, up from 145. This includes all 40 confirmed and 26 conditional cases from the 73 text-only visits. Five had no useful movement leg. That version did not resolve the relic drop in visit 87 or the poison chest in visit 110. Visit 232 remains empty on the post-epilogue return. A fresh guide loading the character file before each visit produced the same target, hint and highlight choice as continuous replay. These checks cover target selection. Terrain connectivity and alignment of the frames on a live client still need game-side verification.
 
 ### Replaying movement and PoeScope terrain offline
 
@@ -86,7 +108,7 @@ The December capture contains matching objects or layouts for 42 of the 47 addit
 * I–III include the side bosses, lute, relics, letter, dagger and return paths. After either cemetery arena, approach the actual exit. The large core item or observed entrance to the Waterways unlocks the route from the ruins. If the inventory read misses the core, the guide can continue pointing back to Sanctum until Waterways is visited.
 * IV includes Dark Mists, Navali, three separate Halls entrances, Yama, the chapel and [the shark fin exchange](https://www.poe2wiki.net/wiki/Shark_Fin). The old Isle of Kin passive caption was removed. The three entrance ordinals are local to the same instance.
 * V shows [the waterwheel reminder](https://www.youtube.com/watch?v=5Gameh3fpdc&t=28s) without guessing a tile. The next Hideaway visit can combine Elwynian and Cedrus. A Cisterns or Arena visit only triggers a reminder. Destroy the nests and drink the vial for 5% increased maximum life. The Crypt skull and Armando book also require use.
-* VI waits for a nearby dream-specific rescue NPC before recording a return. A selected cocoon cannot close a branch. The [first book](https://www.youtube.com/watch?v=jytxhuGcpqs&t=22s) comes from Oriana. After the Beast, visit the Ziggurat Refuge for [Doryani's book](https://www.youtube.com/watch?v=jytxhuGcpqs&t=52s).
+* VI waits for a nearby dream-specific rescue NPC before recording a return. A selected cocoon cannot close a branch. Check the [Oriana reward](https://www.youtube.com/watch?v=jytxhuGcpqs&t=22s) before leaving. The journal does not confirm the grant. After the Beast, visit the Ziggurat Refuge for [Doryani's book](https://www.youtube.com/watch?v=jytxhuGcpqs&t=52s).
 
 Fixed objectives such as bust dispensers and town NPCs can retain a last observed position within one visit. Loading, changing character or entering a new instance invalidates those coordinates. Recorded boss deaths require the exact matching form and a positive maximum life. A local exit in Aggorat, the temples, the estates or the overlook can take priority when approached without marking a skipped fight or reward complete. In act V a late start without the Cisterns and Grand Arena history gives a conditional reminder about the +5% life vial and Veronica on a town visit. The NPC lines require evidence of the corresponding visits.
 

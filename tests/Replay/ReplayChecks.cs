@@ -9,6 +9,22 @@ internal static class ReplayChecks
 {
     internal static void Run(string temp, Action<bool, string> check)
     {
+        var guide = new POE2Radar.Core.Game.CampaignGuide();
+        guide.Enter("G2_5_2", 87);
+        var scene = new RecordedScene(guide, "G2_5_2");
+        using var drop = JsonDocument.Parse("""
+            {"objects":[{"handle":"2876","entityId":2876,"metadata":"Metadata/MiscellaneousObjects/WorldItem",
+            "x":1116,"y":1190,"itemMetadata":"Metadata/Items/QuestItems/Gallows/Act2/MedallionHyenaClan"},
+            {"handle":"2877","entityId":2877,"metadata":"Metadata/MiscellaneousObjects/WorldItem",
+            "x":1117,"y":1190,"itemMetadata":"Metadata/Items/Currency/Other"}]}
+            """);
+        scene.Observe(drop.RootElement);
+        check(scene.Entities.Length == 1 && guide.Next(new(1100,1190), [], scene.Entities) == "e:2876" &&
+            guide.ObjectiveKey == "pickup/MedallionHyenaClan", "replay unwraps quest drops at the outer ID");
+        using var removed = JsonDocument.Parse("""{"missingHandles":["2876"]}""");
+        scene.Observe(removed.RootElement);
+        check(guide.Next(new(1100,1190), [], scene.Entities) == null, "removed ground drop clears immediately");
+
         var time = DateTimeOffset.UnixEpoch;
         var planner = new PathPlanner();
         var a = new MovementSample(time, new(1.125f, 1.1f));

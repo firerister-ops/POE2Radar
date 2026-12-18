@@ -362,7 +362,7 @@ public sealed partial class Poe2Live
         if (areaInstance != _entCacheKey)
         {
             _renderAddr.Clear(); _lifeAddr.Clear(); _posAddr.Clear(); _ompAddr.Clear(); _chestAddr.Clear();
-            _category.Clear(); _meta.Clear(); _iconAddr.Clear(); _rarity.Clear(); _mods.Clear(); _itemIdent.Clear(); _idAt.Clear();
+            _category.Clear(); _meta.Clear(); _iconAddr.Clear(); _rarity.Clear(); _mods.Clear(); _itemIdent.Clear(); _questDrops.Clear(); _idAt.Clear();
             _entCacheKey = areaInstance;
         }
 
@@ -402,10 +402,17 @@ public sealed partial class Poe2Live
             // positions). Re-resolves fresh below.
             if (_idAt.TryGetValue(entity, out var prevId) && prevId != id) EvictEntity(entity);
             _idAt[entity] = id;
+            string? questItem = null;
             if (includeMetadata is not null)
             {
                 _ = Categorize(entity);
-                if (!includeMetadata(_meta.GetValueOrDefault(entity, ""))) continue;
+                var outer = _meta.GetValueOrDefault(entity, "");
+                if (!includeMetadata(outer)) continue;
+                if (outer == CampaignGuide.WorldItem)
+                {
+                    questItem = QuestDrop(entity);
+                    if (questItem == null || !includeMetadata(questItem)) continue;
+                }
             }
 
             var world = EntityWorld(entity);
@@ -420,7 +427,7 @@ public sealed partial class Poe2Live
             if (cat is EntityCategory.Monster or EntityCategory.Chest) rarity = ReadRarity(entity);
             if (cat == EntityCategory.Chest) opened = ReadChestOpened(entity);
             var mods = cat == EntityCategory.Monster ? ReadMods(entity) : null;
-            var meta = _meta.GetValueOrDefault(entity, "");
+            var meta = questItem ?? _meta.GetValueOrDefault(entity, "");
             // Dropped items (WorldItem containers, categorized Other) carry a price-lookup identity: art
             // basename + rarity, read once off the inner item entity. Rarity then reflects the item.
             string? itemArt = null, itemName = null;
@@ -441,7 +448,7 @@ public sealed partial class Poe2Live
     {
         _renderAddr.Remove(entity); _lifeAddr.Remove(entity); _posAddr.Remove(entity);
         _ompAddr.Remove(entity); _chestAddr.Remove(entity); _category.Remove(entity);
-        _meta.Remove(entity); _iconAddr.Remove(entity); _rarity.Remove(entity); _mods.Remove(entity); _itemIdent.Remove(entity);
+        _meta.Remove(entity); _iconAddr.Remove(entity); _rarity.Remove(entity); _mods.Remove(entity); _itemIdent.Remove(entity); _questDrops.Remove(entity);
     }
 
     /// <summary>

@@ -18,7 +18,7 @@ public sealed partial class CampaignGuide
         {
             "G1_5" => ["CheckpointBoss_Rustking", "QuestChestBase", "TheRustKingBoss"],
             "G1_11" or "G5_10" or "G5_15" or "G6_1" => ["AreaTransition_Animate"],
-            "G3_2_2" => ["WaterLevelLeverA1", "WaterLevelLeverA3", "WaterLevelLeverA4",
+            "G3_2_2" => ["AreaTransition_Animate", "WaterLevelLeverA1", "WaterLevelLeverA3", "WaterLevelLeverA4",
                 "WaterLevelLeverL4", "WaterLevelLeverL6", "WaterLevelLeverL1", "WaterLevelLeverF3",
                 "WaterLevelLever_FinalLever"],
             "G5_7" => ["CedrusPantheon", "InnocenceTemple"],
@@ -30,7 +30,10 @@ public sealed partial class CampaignGuide
             "G1_town" => ["AreaTransition_Animate", "Renly", "Una", "Waypoint", "MultiplexPortal"],
             "G2_town" => ["MarakethMatriarchWalk", "MarakethMatriarchCouncil", "RisuCouncil",
                 "MarakethMystic", "HoodedMentorReveal", "ExitTransition", "Waypoint", "MultiplexPortal"],
-            "G2_3" => ["MultiplexPortal"],
+            "G2_3" => ["MultiplexPortal", "AreaTransition_Animate", "MarakethMatriarchGate"],
+            "G2_6" => ["MedallionUI"],
+            "G3_4" => ["SnakeLadyPotionChest"],
+            "G4_5_1" => ["JusticeDoorLocked", "GoddessOfJusticeUI"],
             "G2_3a" => ["AreaTransition_Animate"],
             "G2_13" => ["SanctumRelicDevice", "SanctumEntranceTransition", "MultiplexPortal"],
             "G2_7" => ["TitanBoss"],
@@ -54,6 +57,8 @@ public sealed partial class CampaignGuide
         };
         switch (_area)
         {
+            case "G3_4": _tileNames.Add("Machinarium_Entrance_01"); break;
+            case "G3_2_2": _tileNames.Add("EntranceBog_02"); break;
             case "G3_10": _tileNames.UnionWith(["UltimatumDoor_Entrance","ChaosTreasurePlatform_01"]); break;
             case "G5_11": _tileNames.UnionWith(["GrandStaircase_Lower_01", "GrandStaircase_Upper_01"]); break;
             case "G5_4": _tileNames.Add("Den_PleasureDaddy_02"); break;
@@ -90,6 +95,8 @@ public sealed partial class CampaignGuide
                     break;
                 }
                 if (name is "TitanBoss" or "TheRustKingBoss" && (!e.HasLife || !e.IsAlive)) break;
+                if (name == "MarakethMatriarchGate" && _passed.Contains("tower") &&
+                    Vec.Distance(player, e.Grid) <= 92) _legs.Add("local/across");
                 _anchors[e.Id] = new(e.Id, name, e.Grid);
                 break;
             }
@@ -192,7 +199,7 @@ public sealed partial class CampaignGuide
                         ?? Point(Find("Una"), "spikeUna", "Уна → дерево в Грелвуде", 23)
                         ?? Point(Find("Waypoint"), "grelwood", "Путевая точка → Грелвуд");
                 if (_origin is "G1_8" or "G1_9" && _legs.Contains("viaPortal"))
-                    return Portal("кладбище");
+                    return Portal(_origin == "G1_9" && !Known("asinia") ? "гробница Азинии" : "кладбище");
                 if (Known("G1_11"))
                     return Point(Find("Waypoint"), "hunting");
                 if (_origin == "G1_4" && !Known("rust"))
@@ -211,7 +218,7 @@ public sealed partial class CampaignGuide
                     return Portal("Костяные ямы");
                 if (_origin == "G2_3" && _legs.Contains("returnGate") && _legs.Contains("viaPortal"))
                     return Portal("ворота Халани");
-                if (_origin == "G2_5_2" && Known("G2_4_1"))
+                if (_origin == "G2_5_2" && Known("G2_4_1") && !Known("water"))
                     return Point(Find("Waypoint"), "backKeth", "Путевая точка → Кет");
                 if (!_legs.Contains("zarka") && (_held.Contains("EssenceOfTheWaterGod") || _held.Contains("MastodonTusks"))
                     && Point(Find("MarakethMystic"), "zarka", "Зарка → карта каравана", 23) is { } mystic)

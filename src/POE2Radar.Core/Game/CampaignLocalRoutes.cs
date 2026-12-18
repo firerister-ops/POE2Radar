@@ -67,6 +67,7 @@ public sealed partial class CampaignGuide
         Anchor? best = null;
         foreach (var name in _travelNames)
         {
+            if (!name.StartsWith("WaterLevelLever", StringComparison.Ordinal)) continue;
             foreach (var lever in _anchors.Values)
             {
                 if (lever.Name != name) continue;

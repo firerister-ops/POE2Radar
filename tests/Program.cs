@@ -711,6 +711,107 @@ static void ApproachChecks()
           g.ObjectiveText?.Contains("Омнифобия")==false, "IV: only the observed kill opens the Tujen hand-in");
 }
 
+static void SignalChecks()
+{
+    var here = new V(100, 100);
+    const string root = "Metadata/Items/QuestItems/";
+    foreach (var (area, name, key) in new[]
+    {
+        ("G1_11", "CrowBellBoss_", "crowbell"), ("G2_2", "Balbala", "balbala"),
+        ("G2_4_1", "SerpentClanCasterBoss", "kabala"), ("G3_3", "QuadrillaBoss", "silver"),
+        ("G4_3_1", "GreatWhiteOne", "shark"), ("G6_5", "CountessDreamBoss", "fractured")
+    })
+    {
+        var fight = new CampaignGuide();
+        fight.Enter(area, 1);
+        var boss = Npc(name + "@19", 7, 101) with { HpMax = 100, HpCur = 50 };
+        Check(fight.WantsEntity(boss.Metadata) && !fight.WantsEntity("Metadata/Monsters/" + name + "Clone@19")
+            && fight.Next(here, [], [boss]) == "e:7" && fight.ObjectiveKey == key &&
+            fight.Next(here, [], [boss with { Grid = here }]) == "e:7" &&
+            fight.StaticTarget("e:7") == null && fight.Next(here, [], [boss with { HpCur = 0 }]) != "e:7",
+            "fight follows living form until death: " + name);
+    }
+    var g = new CampaignGuide();
+    g.Enter("G1_11", 1);
+    var woods = Tile("woods", 120, "Freythorn");
+    var distant = Npc("CrowBellBoss_@10", 8, 1500) with { HpCur = 100, HpMax = 100 };
+    Check(g.Next(here, [woods], [distant]) == "t:" + woods.Key, "I: distant idle boss leaves Freythorn available");
+    g.Enter("G1_9", 2);
+    g.Enter("G1_town", 3);
+    Check(g.Next(here, [], [Npc("MultiplexPortal")]) == null && g.ObjectiveText!.Contains("Азинии"),
+        "I: already standing on the return portal to Asinia");
+    g.Enter("G2_2", 4);
+    var barya = Npc("drop", 9) with { Metadata = root + "Sanctum/SanctumKeyQuest" };
+    Check(g.WantsEntity(barya.Metadata) && !g.WantsEntity(root + "Sanctum/Other") &&
+        !g.WantsEntity(root + "Gallows/Act1/Lute") && g.Next(here, [], [barya]) == "e:9" &&
+        g.StaticTarget("e:9") == null && g.Next(here, [], []) == null, "II: Barya outside Gallows, no stale drop");
+    g.ObserveItems(["SanctumKeyQuest"]);
+    Check(g.Next(here, [], [barya]) == null, "II: held item overrides an old ground snapshot");
+    g.Enter("G2_3", 5);
+    var tower = Tile("boss_arena", 110);
+    var exit = Npc("AreaTransition_Animate", 63, 180);
+    var king = Npc("PerennialKingHumanBoss@20", 30) with { HpMax = 200, HpCur = 100 };
+    Check(g.Next(here, [tower], [king,exit]) != "e:63" &&
+        g.Next(here, [tower], [king with { HpCur = 0 },exit]) == "e:63" &&
+        g.Next(new(1200,100), [tower], [Npc("MarakethMatriarchGate@20", 4,1201)]) == null &&
+        g.ObjectiveText!.Contains("буре"), "II: tower exit requires a kill and does not reverse across the gate");
+    g.Enter("Sanctum_1_Foyer_3", 6);
+    g.Enter("G2_13", 7);
+    Check(g.Next(here, [], [Npc("SanctumRelicDevice", 4, 230)]) == null &&
+        g.ObjectiveText!.Contains("восхождения") && !g.ObjectiveText.Contains("барья"),
+        "II: Sekhema return does not send the player back to the entrance");
+    g.Enter("G2_5_2", 8);
+    g.ObserveItems(["MastodonTusks"]);
+    g.Enter("G2_4_1", 9);
+    g.Enter("G2_5_2", 10);
+    var relic = Npc("drop", 10) with { Metadata = root + "Gallows/Act2/MedallionHyenaClan" };
+    Check(g.Next(here, [], []) == null && !g.ObjectiveText!.Contains("Бивни") &&
+        g.Next(here, [], [relic]) == "e:10", "II: return for the second clan relic");
+    g.ObserveItems(["MedallionHyenaClan", "MedallionSerpentClan"]);
+    Check(g.Next(here, [], []) == null && g.TravelCue()?.Label.Contains("Кет") == true &&
+        g.ObjectiveText!.Contains("алтарь"), "II: Keth before the altar while water is outstanding");
+    g.Enter("G2_6", 11);
+    g.ObserveItems(["MedallionSerpentClan", "MedallionHyenaClan"]);
+    var altar = Npc("MedallionUI", 11);
+    var seal = Tile("TitanQuest01", 800);
+    Check(g.Next(here, [seal], [altar]) == "e:11", "II: real altar overrides the seal");
+    g.ObserveItems(["MedallionSerpentClan"]);
+    Check(g.Next(here, [seal], []) == "e:11", "II: one insertion left");
+    g.ObserveItems([]);
+    Check(g.Next(here, [seal], []) == "t:" + seal.Key && g.ObjectiveText!.Contains("бонус"),
+        "II: seals resume with a choice reminder");
+    g.Enter("G3_4", 12);
+    var sector = Tile("Machinarium_Entrance_01", 450);
+    Check(g.Next(here, [sector, Tile(sector.Name, 650)], []) == null &&
+        g.Next(here, [sector], []) == "t:" + sector.Key && g.ObjectiveText!.Contains("Возможный") &&
+        g.Next(here, [sector], [Npc("SnakeLadyPotionChest", 17, 515)]) == "e:17",
+        "III: only a unique provisional sector until the actual chest");
+    g.ObserveItems(["SnakeLadyPotion"]);
+    Check(g.Next(here, [sector], []) == null, "III: poison retires both chest and sector");
+    g.Enter("G3_2_2", 13);
+    var bog = Tile("EntranceBog_02", 193);
+    var lever = Npc("WaterLevelLeverA1", 18, 660);
+    Check(g.Next(here, [bog], [exit,lever]) == "e:63" && g.ObjectiveKey == "bog",
+        "III: real Azak gate takes precedence near EntranceBog");
+    g.Enter("G3_7", 14);
+    g.Enter("G3_2_2", 13);
+    Check(g.Next(here, [bog], [exit,lever]) == "e:18", "III: return to levers, never use a transition as a lever");
+    g.Enter("G5_3_1", 15);
+    g.Enter("G5_6", 16);
+    g.Enter("G5_town", 17);
+    g.Next(here, [], [Npc("Elwynian")]);
+    g.Next(here, [], [Npc("Elwynian")]);
+    g.Next(new(500,100), [], []);
+    Check(g.ObjectiveText!.Contains("+5% HP") && g.ObjectiveText.Contains("Cedrus"),
+        "V: reaching Elwynian cannot confirm the vial");
+    g.Enter("G6_5", 18);
+    g.Next(here, [], [Npc("CountessDreamBoss@63") with { HpMax = 100, HpCur = 0 }]);
+    g.Enter("G6_6_1", 19);
+    g.Next(here, [], []);
+    Check(g.ObjectiveText!.Contains("Ориану"), "VI: retain the unconfirmed reward at the domain entrance");
+}
+
+SignalChecks();
 ApproachChecks();
 RecordedRouteChecks();
 TravelChecks();

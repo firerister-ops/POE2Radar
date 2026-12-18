@@ -2,8 +2,20 @@ namespace POE2Radar.Core.Game;
 
 public sealed partial class Poe2Live
 {
+    // Only the filtered quest scan resolves this metadata. Keep the outer
+    // entity's ID and position and skip the full radar's item/price reader.
+    private readonly Dictionary<nint, string?> _questDrops = new();
+    private string? QuestDrop(nint entity)
+    {
+        if (_questDrops.TryGetValue(entity, out var cached)) return cached;
+        var component = ResolveComponent(entity, "WorldItem");
+        var item = component == 0 ? 0 : Ptr(component + Poe2.WorldItemComponent.ItemEntity);
+        if (item == 0 || ReadMetadata(item) is not { Length: > 0 } metadata) return null;
+        return _questDrops[entity] = CampaignGuide.IsCampaignItem(metadata) ? metadata : null;
+    }
+
     // Same main inventory and item chain as the repository inventory probe.
-    // Only positive quest item observations are evidence. No inference from a missing slot.
+    // Do not publish a partial snapshot as an empty bag.
     private long _nextQuestRead;
     private nint _questArea;
     private string? _questCharacter;
@@ -31,12 +43,14 @@ public sealed partial class Poe2Live
             List<string> items = [];
             for (var cell = slots.First; cell < slots.Last; cell += 8)
             {
-                var slot = Ptr(cell);
+                if (!_reader.TryReadStruct<nint>(cell, out var slot)) return;
                 if (slot == 0) continue;
                 var item = Ptr(slot + Poe2.InventoryItem.Item);
-                if (item == 0 || !seen.Add(item)) continue;
+                if (item == 0) return;
+                if (!seen.Add(item)) continue;
                 var metadata = ReadMetadata(item);
-                if (metadata.StartsWith("Metadata/Items/QuestItems/Gallows/", StringComparison.Ordinal))
+                if (metadata.Length == 0) return;
+                if (CampaignGuide.IsCampaignItem(metadata))
                     items.Add(Path.GetFileName(metadata));
             }
             guide.ObserveItems(items);

@@ -50,6 +50,11 @@ internal sealed class RecordedScene(CampaignGuide guide, string area)
                 id >= 0x40000000) continue;
             var name = Text(obj, "metadata");
             if (name.Length == 0) name = _metadata.GetValueOrDefault(id, "");
+            if (name == "Metadata/MiscellaneousObjects/WorldItem")
+            {
+                name = Text(obj, "itemMetadata");
+                if (!CampaignGuide.IsCampaignItem(name)) continue;
+            }
             if (!guide.WantsEntity(name)) continue;
             int.TryParse(Text(obj, "life"), out var hp);
             int.TryParse(Text(obj, "maximumLife"), out var max);
