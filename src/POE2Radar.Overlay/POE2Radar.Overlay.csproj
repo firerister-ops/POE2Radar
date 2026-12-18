@@ -24,7 +24,21 @@
     <!-- WIC bindings (Vortice.WIC namespace) ship inside Vortice.Direct2D1 — no separate package. -->
   </ItemGroup>
 
-  <ItemGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Quest'">
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>PoE2Quest</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <Optimize>true</Optimize>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);QUEST_MINI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Quest'">
+    <Compile Include="Quest\*.cs;Bootstrap.cs;Overlay\Native\OverlayNative.cs;Overlay\OverlayWindow.cs;Overlay\TerrainBitmap.cs;Overlay\RouteDrawing.cs;Overlay\Navigation\*.cs" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' != 'Quest'">
+    <Compile Remove="Quest\**\*.cs" />
     <EmbeddedResource Include="Web\default_watched.json" />
     <!-- Atlas content icons (#5): in-game content art drawn above fogged/tracked map nodes. -->
     <EmbeddedResource Include="Assets\AtlasIcons\*.png" />

@@ -77,8 +77,8 @@ public sealed class OverlayWindow : IDisposable
     public static OverlayWindow Create()
     {
         var ow = new OverlayWindow();
-        ow.Initialize();
-        return ow;
+        try { ow.Initialize(); return ow; }
+        catch { ow.Dispose(); throw; }
     }
 
     private void Initialize()
@@ -87,7 +87,9 @@ public sealed class OverlayWindow : IDisposable
         _wndProcDelegate = WndProc;
         RegisterWindowClass();
         CreateOverlayHwnd();
+#if !QUEST_MINI
         AddTrayIcon();
+#endif
         InitializeDirect2D();
     }
 
@@ -362,6 +364,7 @@ public sealed class OverlayWindow : IDisposable
         if (_hwnd != 0)
         {
             OverlayNative.DestroyWindow(_hwnd);
+            OverlayNative.UnregisterClassW("POE2RadarOverlay", _hInstance);
             _hwnd = 0;
         }
     }

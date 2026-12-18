@@ -10,7 +10,7 @@ namespace POE2Radar.Overlay;
 /// </summary>
 internal static class Bootstrap
 {
-    public static nint ResolveGameStateSlot(ProcessHandle process, MemoryReader reader)
+    public static nint ResolveGameStateSlot(ProcessHandle process, MemoryReader reader, Action<string>? error = null)
     {
         Console.WriteLine("Scanning for GameState via 'Game States' AOB pattern...");
         var slots = AobScanner.FindGameStateSlots(process, reader);
@@ -22,7 +22,7 @@ internal static class Bootstrap
             return slot;
         }
 
-        Console.Error.WriteLine(slots.Count == 0
+        (error ?? Console.Error.WriteLine)(slots.Count == 0
             ? "No GameState signature candidates in this client."
             : "No GameState candidate resolved to an in-game chain.");
         Console.Error.WriteLine("Make sure you're loaded into a zone (not at login / character select).");

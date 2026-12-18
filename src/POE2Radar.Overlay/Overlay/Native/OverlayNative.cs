@@ -4,6 +4,10 @@ namespace POE2Radar.Overlay.Native;
 
 internal static partial class OverlayNative
 {
+    [LibraryImport("user32.dll", EntryPoint = "UnregisterClassW", StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool UnregisterClassW(string name, nint instance);
+
     // Window styles
     public const uint WS_POPUP     = 0x80000000;
     public const uint WS_VISIBLE   = 0x10000000;

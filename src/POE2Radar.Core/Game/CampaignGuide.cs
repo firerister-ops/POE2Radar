@@ -45,6 +45,14 @@ public sealed class CampaignGuide
     }
 
     public bool Active => _inArea && _rules.Length > 0 && (_progressDirectory is null || _character.Length > 0);
+    public bool UsesEntities => Active && _rules.Any(r => r.Selector == "entity");
+    public bool WantsEntity(string metadata)
+    {
+        foreach (var rule in _rules)
+            if (rule.Selector == "entity" && MetadataMatches(rule, metadata)) return true;
+        return false;
+    }
+
     public void Suppress() => _suppressed = true;
     public bool WantsTile(string path) => _tileNames.Contains(Path.GetFileNameWithoutExtension(path));
 
@@ -269,6 +277,9 @@ public sealed class CampaignGuide
     }
 
     private static bool Matches(Rule r, Poe2Live.EntityDot e)
-        => e.Metadata.Length > r.Match.Length && e.Metadata[^(r.Match.Length + 1)] == '/' &&
-           e.Metadata.EndsWith(r.Match, StringComparison.OrdinalIgnoreCase);
+        => MetadataMatches(r, e.Metadata);
+
+    private static bool MetadataMatches(Rule r, string metadata)
+        => metadata.Length > r.Match.Length && metadata[^(r.Match.Length + 1)] == '/' &&
+           metadata.EndsWith(r.Match, StringComparison.OrdinalIgnoreCase);
 }

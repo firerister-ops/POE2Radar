@@ -17,10 +17,6 @@ public readonly record struct NavTarget(string Id, string Name, NumVec2 Grid, st
 /// -1 when unselected), and whether it is currently selected (its own A* route is drawn).</summary>
 public readonly record struct LegendEntry(NavTarget Target, int ColorSlot, bool IsSelected);
 
-/// <summary>One selected target's smoothed A* route: the selection-order color slot (0..7) used to pick
-/// its draw/legend color and the smoothed grid-cell waypoints. Empty <see cref="Points"/> = no path.</summary>
-public readonly record struct SelectedPath(int ColorSlot, IReadOnlyList<(int x, int y)> Points);
-
 /// <summary>A monster HP bar to draw, with everything expensive already decided at world rate: the style
 /// (width + packed 0xAARRGGBB fill/border colors) was resolved once when the entity set was built; only
 /// <see cref="World"/> + <see cref="Frac"/> are refreshed live every render frame (cheap per-entity reads)

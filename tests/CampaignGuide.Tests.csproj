@@ -6,6 +6,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Quest'">
+    <UseWPF>true</UseWPF>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Quest'">
+    <Compile Remove="Program.cs;CampaignPersistenceChecks.cs" />
+    <ProjectReference Include="../src/POE2Radar.Overlay/POE2Radar.Overlay.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' != 'Quest'">
+    <Compile Remove="QuestWindowChecks.cs" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../src/POE2Radar.Core/POE2Radar.Core.csproj" />
   </ItemGroup>

@@ -1,5 +1,19 @@
 # Campaign directions for PoE2 1.0
 
+## PoE2 Quest for Windows x64
+
+Build with `dotnet build src/POE2Radar.Overlay/POE2Radar.Overlay.csproj -c Quest -p:Platform=x64`. Open `src/POE2Radar.Overlay/bin/x64/Quest/net10.0-windows/PoE2Quest.exe` from the build directory with its DLLs alongside it. This configuration uses the .NET 10 Desktop Runtime and has its own WPF entry point. No command-line arguments are needed.
+
+Open the window to change settings even with the game closed. Once the character is in a zone, click **Старт** to connect to the running game. **Стоп** or closing the window ends the helper session and leaves the game running. Connection errors appear in the window. After restarting the game, start a new session. The helper uses the radar's existing client selection, which chooses the first matching process.
+
+The four switches start enabled and apply immediately. **Квесты** selects the local campaign objective. **Цель** lets you choose a zone landmark manually, including with quests disabled. Select **По квесту** to return to automatic selection. Changing zones clears the manual selection. **Линия маршрута** draws the selected route on the open map or on the ground while the map is closed. **Тайлы на карте** displays landmark markers and labels. **Раскрытие карты** overlays the full walkable terrain and wall edges on the open area map. Hiding terrain or markers leaves navigation available.
+
+Settings live in `config/quest_settings.json` and per-character progress in `config/campaign`. By default each build uses its own directory next to its exe. To share progress with an existing radar installation, use the same absolute `POE2RADAR_CONFIG_DIR` for both. The Quest executable excludes the web dashboard, game input, pricing, loot, combat displays and Atlas UI.
+
+Run `dotnet run --project tests/CampaignGuide.Tests.csproj -c Quest -p:Platform=x64` for offline WPF and synthetic overlay checks. An optional output directory after `--` saves window captures. These tests use a simulated session and exercise the real Direct2D window without a game client.
+
+## Full overlay
+
 Build the Overlay project in Release, x64, then pass `--campaign` to the overlay. Use `--no-input` as well for a display-only session. Without the campaign argument the existing path selection is unchanged. No new hotkeys or windows.
 
 The guide offers one route to the current zone's objective. F7 clears it for the current zone. A manual selection takes precedence. Navigation uses the existing RouteTracker and BackgroundReplanner. The optional helper does not interact with the game. It uses the current instance's landmarks and entity positions. Tiles added to the scan are keyed by area and exact filename. No coordinates from a replay are consulted at runtime.

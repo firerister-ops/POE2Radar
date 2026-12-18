@@ -357,7 +357,7 @@ public sealed partial class Poe2Live
     /// decorations (id ≥ 0x40000000) are skipped. Render addresses + categories are cached per
     /// entity for the area's lifetime; the per-tick cost is then ~1 pointer read per entity.
     /// </summary>
-    public List<EntityDot> Entities(nint areaInstance, nint localPlayer = 0)
+    public List<EntityDot> Entities(nint areaInstance, nint localPlayer = 0, Func<string, bool>? includeMetadata = null)
     {
         if (areaInstance != _entCacheKey)
         {
@@ -402,6 +402,11 @@ public sealed partial class Poe2Live
             // positions). Re-resolves fresh below.
             if (_idAt.TryGetValue(entity, out var prevId) && prevId != id) EvictEntity(entity);
             _idAt[entity] = id;
+            if (includeMetadata is not null)
+            {
+                _ = Categorize(entity);
+                if (!includeMetadata(_meta.GetValueOrDefault(entity, ""))) continue;
+            }
 
             var world = EntityWorld(entity);
             if (world is not { } wv) continue;
