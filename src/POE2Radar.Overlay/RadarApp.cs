@@ -276,11 +276,14 @@ public sealed class RadarApp : IDisposable
 
     public void RequestShutdown() => _shutdown = true;
 
-    public RadarApp(ProcessHandle process, MemoryReader reader, nint gameStateSlot, bool inputEnabled = true)
+    private readonly CampaignGuide? _campaign;
+
+    public RadarApp(ProcessHandle process, MemoryReader reader, nint gameStateSlot, bool inputEnabled = true, bool campaign = false)
     {
         _process = process;
         _reader = reader;
         _settings = RadarSettings.Load();
+        _campaign = campaign ? new CampaignGuide() : null;
         _inputEnabled = inputEnabled;
         _autoFlask = inputEnabled && _settings.AutoFlaskEnabled;
         Console.WriteLine($"Settings: {RadarSettings.FilePath}");
@@ -1329,6 +1332,7 @@ public sealed class RadarApp : IDisposable
         var areaHash = _live.AreaHash(areaInstance);
         var areaLevel = _live.AreaLevel(areaInstance);
         var areaCode = _live.AreaCode(areaInstance);
+        _campaign?.Enter(areaCode, areaHash);
         var player = _live.PlayerGrid(localPlayer) ?? NumVec2.Zero;
         _worldPlayer = player;   // for off-thread replans (EnqueueReplan)
 
@@ -1947,7 +1951,7 @@ public sealed class RadarApp : IDisposable
                 foreach (var t in _navTargets)
                 {
                     if (_selectedIds.Count >= MaxSelectedTargets) break;
-                    if (t.AutoPath && !_selectedIds.Contains(t.Id))
+                    if (_campaign?.Active != true && t.AutoPath && !_selectedIds.Contains(t.Id))
                         _selectedIds.Add(t.Id);
                 }
             }
@@ -2005,6 +2009,7 @@ public sealed class RadarApp : IDisposable
     /// Returns the label to show (empty string = use the tile's derived name), or null to not surface.</summary>
     private string? TileLandmarkMatch(string tilePath)
     {
+        if (_campaign?.WantsTile(tilePath) == true) return "";
         var tr = _displayRules.ResolveTile(tilePath, requireMatch: true);
         return tr is { Hide: false } ? (tr.Label ?? "") : null;
     }
@@ -2042,6 +2047,7 @@ public sealed class RadarApp : IDisposable
     /// per-tick reconciliation removes the now-orphaned trackers.</summary>
     private void ClearPathTargets()
     {
+        _campaign?.Suppress();
         bool wasEmpty;
         lock (_navLock)
         {
@@ -2180,6 +2186,8 @@ public sealed class RadarApp : IDisposable
         var selected = SnapshotSelection();
 
         // (a) Bring the tick-thread-owned tracker map in line with the selection (create/remove).
+        if (selected.Count == 0 && _campaign?.Next(player, _landmarks, _entities) is { } guideId)
+            selected.Add(guideId);
         ReconcileTrackers(selected);
 
         // (b) Drain completed background routes FIRST, then maintain. Applying a fresh path resets the
