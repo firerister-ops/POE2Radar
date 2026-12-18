@@ -14,6 +14,7 @@ public sealed class CampaignGuide
     private readonly List<Goal> _choices = new();
     private string _area = "";
     private uint _instance;
+    private bool _inArea;
     private Rule[] _rules = [];
     private Goal? _current;
     private volatile bool _suppressed;
@@ -38,7 +39,7 @@ public sealed class CampaignGuide
         _areas = rules.GroupBy(r => r.Area).ToDictionary(g => g.Key, g => g.ToArray());
     }
 
-    public bool Active => _rules.Length > 0;
+    public bool Active => _inArea && _rules.Length > 0;
     public void Suppress() => _suppressed = true;
     public bool WantsTile(string path) => _tileNames.Contains(Path.GetFileNameWithoutExtension(path));
 
@@ -52,25 +53,28 @@ public sealed class CampaignGuide
 
     public void Enter(string area, uint instance)
     {
-        if (string.IsNullOrEmpty(area)) { _current = null; _rules = []; _area = ""; _tileNames.Clear(); return; }
-        if (_area == area && _instance == instance) return;
+        // A loading/login snapshot hides the line but preserves the previous leg until
+        // the next real area establishes whether its intended transition was traversed.
+        if (string.IsNullOrEmpty(area)) { _inArea = false; _tileNames.Clear(); return; }
+        if (_inArea && _area == area && _instance == instance) return;
         if (_area == area) _current = null;
-        // A trip to town can interrupt a branch. Only infer its traversal on return from
-        // the intended side zone after actually reaching the inner landmark.
-        if (_current is { } old && old.Rule.Destination == area && old.Rule.Area != area &&
-            !_rules.Any(next => next.Needs.Contains(old.Rule.Key)))
+        // Barrens records entry; Sanctum records the later core traversal. Other
+        // branch keys with dependents wait for their inner return goal, including town detours.
+        if (_current is { } old && old.Rule.Destination == area && old.Rule.Area != area && old.Rule.Key != "sanctum" &&
+            (!_rules.Any(next => next.Needs.Contains(old.Rule.Key)) || old.Rule.Key == "barrens"))
             _passed.Add(old.Rule.Key);
-        if (_area == "G1_5" && area == "G1_town") _passed.Add("spikes");
+        if (_area == "G1_5" && area == "G1_town" && _passed.Contains("rust")) _passed.Add("spikes");
         if (_area == "G3_6_2" && _passed.Contains("core")) _passed.Add("sanctum");
         if (_areas.TryGetValue(area, out var returning))
         {
             foreach (var r in returning)
-                if (r.Destination == _area && _area != area && r.Key != "spikes" &&
-                    _rules.Any(inner => _passed.Contains(inner.Key) && (inner.Destination == _area || inner.Key is "mausoleum" or "tomb")))
+                if (r.Destination != area && _areas.TryGetValue(r.Destination, out var innerRules) &&
+                    innerRules.Any(inner => _passed.Contains(inner.Key) && inner.Destination == area))
                     _passed.Add(r.Key);
         }
         _area = area;
         _instance = instance;
+        _inArea = true;
         _rules = returning ?? [];
         _suppressed = false;
         _current = null;

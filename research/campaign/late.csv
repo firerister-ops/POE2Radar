@@ -1,0 +1,49 @@
+act,area_id,quest,action,kind,source
+4,G4_town,The Search,Открыть доступ к плаванию из Kingsmarch.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_2_1,Kedge Bay,Ветка награды через Journey’s End.,bonus,https://mobalytics.gg/poe-2/guides/campaign-layout-act-4
+4,G4_2_2,Journey’s End,Забрать награду за ветку капитана.,bonus,https://mobalytics.gg/poe-2/guides/campaign-layout-act-4
+4,G4_1_1,Isle of Kin,Дополнительная ветка острова.,optional,https://mobalytics.gg/poe-2/guides/campaign-layout-act-4
+4,G4_1_2,Volcanic Warrens,Пропустить в коротком маршруте.,optional,https://mobalytics.gg/poe-2/guides/campaign-layout-act-4
+4,G4_4_1,Eye of Hinekora,Открыть путь к залам за постоянными бонусами.,bonus,https://mobalytics.gg/poe-2/guides/campaign-layout-act-4
+4,G4_4_2,Halls of the Dead,Выполнить испытания ради улучшений.,bonus,https://mobalytics.gg/poe-2/guides/campaign-layout-act-4
+4,G4_4_3,Trial of the Ancestors,Завершить дополнительное испытание.,bonus,https://mobalytics.gg/poe-2/guides/campaign-layout-act-4
+4,G4_3_1,The Search,Пройти к Singing Caverns.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_3_2,The Search,Победить сирену и забрать компонент.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_5_1,The Search,Найти проход в одиночное заключение.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_5_2,The Search,Забрать компонент в тюрьме.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_7,The Search,Пройти арену Shrike и получить компонент.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_8a,Arastas,Прибыть с тремя компонентами и открыть сюжетный проход.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_8b,Arastas,Пройти к раскопкам.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_10,The Excavation,Победить Benedictus.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_11_1b,Ngakanu,Пройти к Heart of the Tribe.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_11_2,Heart of the Tribe,Победить финального босса акта.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+4,G4_town,Kingsmarch,Отправиться в Oriath Harbour.,required,https://onlyfarms.gg/guides/path-of-exile-2/act-4-walkthrough/
+5,G5_1,The Siege of Oriath,Освободить Cedrus и пройти через гавань.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_town,The Siege of Oriath,Поговорить с Cedrus.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_2,The Siege of Oriath,Через трущобы выйти в цистерны.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_3_1,The Siege of Oriath,Пройти цистерны к Plaza of Patrons.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_3_1,Restoring the Supply,Найти водяное колесо и уничтожить все мешающие ему гнёзда.,bonus,https://gamenavi.net/path-of-exile-2/guides/act-5/
+5,G5_town,Restoring the Supply,При возврате поговорить с Elwynian и получить Mysterious Vial.,bonus,https://gamenavi.net/path-of-exile-2/guides/act-5/
+5,G5_town,Restoring the Supply,Выпить Mysterious Vial для +5% максимума здоровья. Проверить применение отдельно.,bonus,https://gamenavi.net/path-of-exile-2/guides/act-5/
+5,G5_5,The Siege of Oriath,Выйти к Eternal Pantheon.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_6,Dear Veronica,Победить Thrax и вернуть Veronica к Cedrus при посещении города.,bonus,https://gamenavi.net/path-of-exile-2/guides/act-5/
+5,G5_7,The Siege of Oriath,Победить Phanos и поговорить с Innocence.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_8_1,The Siege of Oriath,Через гробницы выйти в сады.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_8_2,The Blighted,Уничтожить сердце и применить череп для +40 духа.,bonus,https://gamenavi.net/path-of-exile-2/guides/act-5/
+5,G5_9,The Siege of Oriath,Решить задачу со статуями и открыть путь в поместья.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_10,The Siege of Oriath,Найти вход в поместье верховного храмовника.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_11,The Siege of Oriath,"Собрать и установить четыре бюста, победить Siro.",required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_12,The Siege of Oriath,Найти выход в Cradle of the Nine.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_4,Pleasure and Pain,Победить Armando и использовать книгу.,bonus,https://gamenavi.net/path-of-exile-2/guides/act-5/
+5,G5_13,The Siege of Oriath,"Победить Austerus и Paulius, поговорить с Hooded One.",required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_14,The Siege of Oriath,Победить Nero и дождаться речи Lumerius.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_15,The Siege of Oriath,Пройти Sicarius и открыть морские ворота рычагом.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+5,G5_16,The Siege of Oriath,Победить Lumerius и дождаться перехода к VI акту.,required,https://poe2forge.com/guides/path-of-exile-2-act-5-walkthrough/
+6,G6_town,All That Remains,Выйти в Corrupted Expanse.,required,https://pathofexile.gg/path-of-exile-2-act-6-walkthrough/
+6,G6_1,Corrupted Expanse,Найти входы в три сна.,required,https://pathofexile.gg/path-of-exile-2-act-6-walkthrough/
+6,G6_2,Saving the Sekhema,Победить Asala и открыть кокон.,required,https://pathofexile.gg/path-of-exile-2-act-6-walkthrough/
+6,G6_4,Saving the Chieftain,Победить Tavakai и открыть кокон.,required,https://pathofexile.gg/path-of-exile-2-act-6-walkthrough/
+6,G6_3,Saving the Thaumaturge,Победить Doryani и открыть кокон.,required,https://pathofexile.gg/path-of-exile-2-act-6-walkthrough/
+6,G6_5,Oriana's Dream,После трёх спасений победить Oriana.,required,https://pathofexile.gg/path-of-exile-2-act-6-walkthrough/
+6,G6_6_1,Domain of the Beast,Пройти к Nexus of Nightmare.,required,https://pathofexile.gg/path-of-exile-2-act-6-walkthrough/
+6,G6_6_2,Nexus of Nightmare,Победить Зверя и пройти в убежище эпилога.,required,https://pathofexile.gg/path-of-exile-2-act-6-walkthrough/

@@ -1,0 +1,105 @@
+act,area_id,quest,action,kind,source
+1,G1_1,The Mad Wolf,Defeat the Bloated Miller and leave the Riverbank,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_town,Act 1 progression,Speak with Renly after the Miller if taking the offered skill gem,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_2,The Mad Wolf,Enter Clearfell and continue toward the Grelwood,required,https://pathofexile2guide.com/campaign-walkthrough/
+1,G1_2,Beira of the Rotten Pack,Defeat Beira and take the wolf head for permanent cold resistance,bonus,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_2,Clearfell campsite,Take the skill-gem reward if it lies on the route,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_3,The Mud Burrow,Enter the burrow and defeat the Devourer for gem rewards,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_4,The Grelwood,Reach Areagne's hut and trigger the cauldron encounter,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_4,The Grelwood,Defeat Areagne for the guaranteed support gem,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_4,The Brambleghast,Skip the optional tanky boss on a speed route,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_5,The Rust King,Activate all three Obelisks of Rust and defeat the summoned boss,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_5,Runed Spikes,Take the three spikes to Renly for repair,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_town,Runed Spikes,Collect the Runed Spikes from Renly on the return to camp,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_4,Tree of Souls,Place the spikes into the three seals to free the Hooded One,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_town,The Grim Tangle,Speak with Una to start the root-clearing route,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_6,The Grim Tangle,Follow Una and pass the roots after she begins singing,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_6,The Rotten Druid,Defeat the Druid only if the support gem is worth the detour,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_7,Cemetery of the Eternals,Enter the cemetery and locate both tomb branches and the gate,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_9,Asinia,Defeat Asinia and take her cemetery key,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_9,Haunted Treasure,Defeat the ghost before opening the chest if choosing this support-gem detour,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_8,Draven,Defeat Draven and take his cemetery key,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_8,Forgotten Riches,Pull the lever and open the support-gem chest if taking the detour,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_7,Cemetery gate,Use both keys to open the gate and defeat Lachlann,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_7,Lachlann's Ring,Leave the ring on the ground to avoid an unnecessary Una turn-in; Hooded One unlocks at act end,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_11,The Crowbell,Defeat the Crowbell for two permanent Weapon Set points,bonus,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_11,Dryadic Ritual,Defeat the Dryad if taking its support-gem reward,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_12,The King in the Mists,Complete three preliminary rituals then defeat the final ritual boss for Spirit,bonus,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_town,Freythorn rewards,Pick up Finn's charm only if the build benefits; return toward Hunting Grounds,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_13_1,Una's Lute,Reach Una's home and take the lute for the later permanent-point turn-in,bonus,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_13_1,Vargir,Defeat Vargir at the crop circle only if taking the skill-gem reward,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_13_1,Ogham Farmlands,Use Pounce over the common road blockage only if the required skill and attributes are available; otherwise route around,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_13_2,Renly's Tools,Find and return the tools to unlock the Salvage Bench,bonus,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_13_2,The Executioner,Defeat the Executioner and rescue Leitis to open the manor route,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_13_2,Leitis,Speak to Leitis after rescuing her,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_town,Una's Lute,Turn in the lute for two permanent Weapon Set points on the next convenient town visit,bonus,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_14,The Gallows,Take the support gem from the hanging exile if passing it,optional,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_15,Candlemass,Defeat Candlemass and take the permanent maximum-Life reward,bonus,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_15,Count Geonor,Defeat Geonor through both phases to finish Act 1,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_15,Candlemass reward,Apply the +20 maximum Life reward from Candlemass if collected,bonus,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+1,G1_town,Act transition,Use the Hooded One for the act transition. Skip the optional gem hand-in.,required,https://mobalytics.gg/poe-2/guides/act-1-guide-guythatdies
+2,G2_1,Rathbreaker,Defeat Rathbreaker and obtain access to the Ardura Caravan,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_1,Raided Camp,Take the support gem if the camp is encountered en route,optional,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_1,Zarka,Collect the offered skill gem after defeating Rathbreaker,optional,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_town,Caravan setup,Speak to Asala and use the desert map to travel to Mawdun Quarry,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_10_1,Mawdun Quarry,Follow the checkpointed route through the quarry to Mawdun Mine,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_10_1,Faridun War Cache,Open only if found on the route for the Artificer's Orb,optional,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_10_2,Mawdun Mine,Descend to the mine and reach the Munitions Bunker,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_10_2,Rudja,Defeat Rudja and free Risu as the story objective,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_town,Risu and Caravan,"Return to Caravan, speak to Risu, then select Traitor's Passage on the map",required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_2,Balbala,Follow the papers and defeat Balbala for the Barya needed for Ascendancy,bonus,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_2,Traitor's Passage,Continue through the passage toward the Halani Gates,required,https://pathofexile2guide.com/campaign-walkthrough/
+2,G2_3,The Halani Gates,Call Asala at the first gate; Pounce may cross it without waiting for the bridge,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_3,The Halani Gates,Use the second Pounce shortcut only when the layout permits; otherwise return to the checkpoint and let Asala open it,uncertain,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_3,Jamanra,Defeat Jamanra's first encounter until he retreats,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_3,Caravan retreat,"When the sandstorm displays the return prompt, return to the Caravan and resume from its map",required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_town,Zarka,Collect the post-gate skill-gem reward before choosing Mastodon Badlands,optional,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_5_1,Horn of Vastiri,Pass through Mastodon Badlands to the Bone Pits,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_5_1,Lightless Passage,Enter the side passage only if following the full bonus route toward Well of Souls,optional,https://pathofexile2guide.com/campaign-walkthrough/
+2,G2_5_2,Sun Clan Relic,Find the relic among the hyenas for the Valley altar,bonus,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_5_2,Iktab and Ekbab,Defeat the Bone Pits bosses and take Mastodon Tusks for the Horn chain,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_town,Keth route,Select Keth on the Caravan map and cross Keth to the Lost City,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_4_1,Kabala Clan Relic,Defeat Kabala for the permanent reward. The relic is a separate drop.,bonus,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_4_1,Kabala reward,Take the two Weapon Set points from Kabala,bonus,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_4_2,The Lost City,Find the exit toward Buried Shrines; ignore the Galleria reward detour on a speed route,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_4_3,Azarian,Reach Heart of Keth and defeat Azarian,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_4_3,Essence of Water,"Ignite the Goddess, take the Essence of Water and return it to Zarka at next visit",required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_town,Essence of Water,Turn in the Essence to Zarka and select Valley of the Titans,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_6,Ancient Seals,Activate the three seals and open the Clasped Entry,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_6,Relic Altar,Offer Sun Clan and Kabala relics to gain a Charm slot and choose its permanent modifier,bonus,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_7,Zalmarath,Defeat Zalmarath and take the Flame Ruby,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_7,Titan's Sword,Take the rune only if it is on the route,optional,https://poe2db.wiki/guides/campaign-progression
+2,G2_town,Horn of Vastiri,"Give the Flame Ruby to Zarka, assemble the Horn and use the Desert Map to Deshar",required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_8,Final Letter,Find Shambrin's Friend and take the letter,bonus,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_9_1,Path of Mourning,Take the exit path toward the Spires; Pounce can cross some bridges faster where usable,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_9_2,Sisters of Garukhan,Activate the Sisters for permanent Lightning Resistance before progressing,bonus,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_9_2,Torgul,Defeat Torgul and return to the Caravan,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_town,Final Letter,Turn in the letter to Shambrin for two Weapon Set points,bonus,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_town,Dreadnought,Use the Caravan map to reach Dreadnought,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_12,Jamanra,Defeat Jamanra on the Dreadnought and complete Act 2,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_town,Act transition,Speak with Hooded One and Asala to enter Act 3,required,https://mobalytics.gg/poe-2/guides/guythatdies-how-to-complete-act-2
+2,G2_13,Trial of the Sekhemas,Complete the trial with Balbala's Barya for first Ascendancy points if in scope,bonus,https://pathofexile2guide.com/campaign-walkthrough/
+3,G3_1,Legacy of the Vaal,Cross the Sandswept Marsh and find the Ziggurat,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_town,Legacy of the Vaal,Obtain the lake-drain objective at the Ziggurat. Required NPC sequence needs validation.,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_town,Jungle Ruins,Use the town route into Jungle Ruins and locate the Matlan Waterways entrance,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_3,Mighty Silverfist,Defeat Silverfist for two Weapon Set points if taking this permanent bonus,bonus,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_3,Matlan Waterways,Locate the canal mechanism on the route through the Jungle Ruins. Return with the Large Soul Core.,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_4,The Slithering Dead,Find Corpse-snake Venom and take it to Servi for one permanent draught choice,bonus,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_2_1,Legacy of the Vaal,Traverse Infested Barrens to the Chimeral Wetlands,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_5,Xyclucian,Defeat the Chimera to reach the Machinarium. The Ultimatum opens an optional trial.,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_10,Trial of Chaos,Use the Ultimatum to run the optional trial for Ascendancy points,bonus,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_6_1,Legacy of the Vaal,Collect two Small Soul Cores for the main doors,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_6_1,Blackjaw,Use any spare cores to open Blackjaw's branch and defeat him for Fire Resistance,bonus,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_6_2,Legacy of the Vaal,Place two Medium Soul Cores in the generators and defeat Zicoatl,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_6_2,Large Soul Core,Take the Large Soul Core after the Sanctum encounter,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_2_2,Legacy of the Vaal,"Bring the Large Soul Core to the canal control, then drain the lake in the Matlan Waterways",required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_7,Ignagduk,Defeat Ignagduk for the permanent +30 Spirit reward,bonus,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_8,Legacy of the Vaal,Enter the opened Drowned City and find the route to Apex of Filth,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_9,Mektul,Visit Molten Vault only to defeat Mektul and unlock the Reforging Bench,optional,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_11,Queen of Filth,Defeat the Queen of Filth and take the Temple Door Idol,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_town,Temple Door Idol,Show the Idol to Alva and open Temple of Kopec,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_12,Ketzuli,"Defeat the High Priest, complete Alva's ritual and use the elevator/Time Portal",required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_14,Viper Napuatzi,Defeat Viper Napuatzi and rescue Alva,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_16,Blood Sacrifice,Use the Sacrificial Dagger on the heart for two Weapon Set points,bonus,https://mobalytics.gg/poe-2/guides/campaign-layout-act-3
+3,G3_17,Doryani,Defeat Doryani to complete the act's main quest,required,https://overgear.com/guides/poe-2/act-3-walkthrough/
+3,G3_town,Doryani,"Speak to Doryani after he is captured, then use the Gateway and follow the Act 4 transition",required,https://overgear.com/guides/poe-2/act-3-walkthrough/

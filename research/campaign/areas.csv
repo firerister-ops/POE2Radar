@@ -1,0 +1,99 @@
+area,name,visits,generations,layouts,points
+G1_1,The Riverbank,2,3,1,9
+G1_11,Hunting Grounds,7,7,1,50
+G1_12,Freythorn,3,3,2,25
+G1_13_1,Ogham Farmlands,1,1,1,9
+G1_13_2,Ogham Village,3,3,1,24
+G1_14,The Manor Ramparts,1,6,1,3
+G1_15,Ogham Manor,6,6,1,109
+G1_2,Clearfell,4,4,2,37
+G1_3,The Mud Burrow,0,0,0,0
+G1_4,The Grelwood,4,4,2,62
+G1_5,The Red Vale,1,1,1,42
+G1_6,The Grim Tangle,1,1,1,8
+G1_7,Cemetery of the Eternals,3,3,1,34
+G1_8,Mausoleum of the Praetor,3,3,1,25
+G1_9,Tomb of the Consort,4,4,1,25
+G1_town,Clearfell Encampment,10,10,1,544
+G2_1,Vastiri Outskirts,1,1,1,125
+G2_10_1,Mawdun Quarry,1,1,1,17
+G2_10_2,Mawdun Mine,3,3,1,25
+G2_12,Dreadnought,1,1,1,5
+G2_13,Trial of the Sekhemas,4,4,4,54
+G2_2,Traitor's Passage,1,1,1,23
+G2_3,The Halani Gates,2,2,1,23
+G2_3a,The Halani Gates,1,1,1,7
+G2_4_1,Keth,2,2,1,50
+G2_4_2,The Lost City,2,2,1,17
+G2_4_3,Buried Shrines,1,1,1,21
+G2_5_1,Mastodon Badlands,1,1,1,76
+G2_5_2,The Bone Pits,3,3,2,24
+G2_6,Valley of the Titans,1,1,1,70
+G2_7,The Titan Grotto,2,2,1,20
+G2_8,Deshar,0,1,0,0
+G2_9_1,Path of Mourning,0,1,0,0
+G2_9_2,The Spires of Deshar,0,2,0,0
+G2_town,The Ardura Caravan,16,19,6,733
+G3_1,Sandswept Marsh,1,1,1,17
+G3_10,The Trial of Chaos,1,1,1,44
+G3_10_Airlock,The Temple of Chaos,3,3,2,12
+G3_11,Apex of Filth,1,1,1,162
+G3_12,Temple of Kopec,1,1,1,22
+G3_14,Utzaal,3,3,1,28
+G3_16,Aggorat,1,1,1,11
+G3_17,The Black Chambers,1,1,1,83
+G3_2_1,Infested Barrens,2,2,1,14
+G3_2_2,The Matlan Waterways,2,2,1,43
+G3_3,Jungle Ruins,9,9,2,54
+G3_4,The Venom Crypts,2,2,1,70
+G3_5,Chimeral Wetlands,2,2,1,69
+G3_6_1,Jiquani's Machinarium,2,2,1,54
+G3_6_2,Jiquani's Sanctum,1,1,1,69
+G3_7,The Azak Bog,1,1,1,16
+G3_8,The Drowned City,1,1,1,23
+G3_9,The Molten Vault,0,0,0,0
+G3_town,Ziggurat Encampment,12,12,2,294
+G4_10,The Excavation,2,1,1,29
+G4_11_1b,Ngakanu,3,2,1,127
+G4_11_2,Heart of the Tribe,1,1,1,28
+G4_1_1,Isle of Kin,2,1,1,72
+G4_1_2,Volcanic Warrens,1,1,1,17
+G4_2_1,Kedge Bay,2,2,1,23
+G4_2_2,Journey's End,3,3,1,76
+G4_3_1,Whakapanu Island,2,2,1,58
+G4_3_2,Singing Caverns,3,3,1,37
+G4_4_1,Eye of Hinekora,2,2,1,35
+G4_4_2,Halls of the Dead,1,1,1,29
+G4_4_3,Trial of the Ancestors,1,1,1,4
+G4_5_1,Abandoned Prison,2,2,1,156
+G4_5_2,Solitary Confinement,1,1,1,89
+G4_7,Shrike Island,2,2,1,29
+G4_8a,Arastas,1,1,1,10
+G4_8b,Arastas,2,1,1,50
+G4_town,Kingsmarch,13,13,1,690
+G5_1,Oriath Harbour,1,2,1,9
+G5_10,Fallen Estates,1,1,1,33
+G5_11,Estate of the High Templar,1,1,1,42
+G5_12,The Undercroft,2,2,1,27
+G5_13,Cradle of the Nine,2,2,1,101
+G5_14,The Procession Hall,1,1,1,18
+G5_15,Noble Terraces,1,1,1,20
+G5_16,Square of the Saviour,2,2,1,75
+G5_2,Slums of Theopolis,0,2,0,0
+G5_3_1,The Cisterns,0,1,0,0
+G5_4,Den of Pleasure,1,1,1,97
+G5_5,Plaza of Patrons,0,2,0,0
+G5_6,The Grand Arena,0,2,0,0
+G5_7,Eternal Pantheon,1,1,1,8
+G5_8_1,The Hallowed Tombs,2,2,1,25
+G5_8_2,Blighted Crypt,1,1,1,97
+G5_9,Gardens of Cecilia,1,1,1,10
+G5_town,The Hideaway,3,6,1,57
+G6_1,Corrupted Expanse,4,4,1,82
+G6_2,Asala's Dream,1,1,1,23
+G6_3,Doryani's Dream,1,1,1,18
+G6_4,Tavakai's Dream,1,1,1,33
+G6_5,Oriana's Dream,1,1,1,17
+G6_6_1,Domain of the Beast,2,2,1,154
+G6_6_2,Nexus of Nightmare,2,2,1,41
+G6_town,All That Remains,2,2,1,21
