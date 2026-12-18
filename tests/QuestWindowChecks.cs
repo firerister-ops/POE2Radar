@@ -40,6 +40,13 @@ internal static class QuestWindowChecks
         var temp = Directory.CreateTempSubdirectory("quest-ui-");
         try
         {
+            if (args is ["--replay", ..])
+            {
+                if (args.Length != 3) throw new ArgumentException("Expected --replay <telemetry-root-or-run> <report.csv>");
+                using var output = new StreamWriter(args[2]);
+                new CampaignReplay(output, temp.FullName).Run(CampaignReplay.Runs(args[1]));
+                return 0;
+            }
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Startup += async (_, _) =>
             {
@@ -143,6 +150,7 @@ internal static class QuestWindowChecks
         using var route = new QuestRoute();
         var grid = new Poe2Live.TerrainData(Enumerable.Repeat((byte)1,64*64).ToArray(),64,64);
         PlannerRegressionChecks.Run(Check);
+        ReplayChecks.Run(directory, Check);
         var player = new Vec(8,9);
         await Until(() => route.Advance(player,objective,grid).Count > 0);
         Check(route.Advance(player,null,grid).Count == 0, "route switch clears planned points");

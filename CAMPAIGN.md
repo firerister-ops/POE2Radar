@@ -32,6 +32,22 @@ The A* worker searches for a reachable approach to a blocked destination within 
 
 The nine recorded timelines replayed against `a25aca8` and `933acb1` with the earlier frame convention cover 243 visits and 329,874 decisions. In the 219 act I–VI visits, at least one concrete target appeared in 211 visits, up from 145. This includes all 40 confirmed and 26 conditional cases from the 73 text-only visits. Five had no useful movement leg. The relic drop in visit 87 and the poison chest in visit 110 still lack a measured target. Visit 232 remains empty on the post-epilogue return. A fresh guide loading the character file before each visit produced the same target, hint and highlight choice as continuous replay. These checks cover target selection. Terrain connectivity and alignment of the frames on a live client still need game-side verification.
 
+### Replaying movement and PoeScope terrain offline
+
+Run from the repository root. The Quest test configuration includes the movement, terrain and changed-grid fixtures in its usual test run. The replay command takes either a campaign telemetry root containing the nine runs named in `research/campaign/visits.csv`, or a single run folder containing `timeline.jsonl`. A standalone run starts with an empty character history. The command writes the specified CSV without opening the game or panel.
+
+```powershell
+dotnet run --project tests/CampaignGuide.Tests.csproj -c Quest -p:Platform=x64 -- --replay "<telemetry-root-or-run>" "<report.csv>"
+```
+
+The test reconstructs object deltas, quest items and tile clusters. It compares the continuous guide with one reloaded from disk before each visit. Each act I–VI target change, including resumption after a gap, generates a `start` row. For each start the same planner and route tracker run against two retrospective masks for that visit. Both connect consecutive living samples up to 250 ms and six cells apart. The `sampled` baseline uses eleven intermediate points. The `exact_mask` column uses every grid boundary crossing of the fractional segment. A corner touch alone never marks either side cell. Missing track cells have unknown walkability.
+
+The separate `terrain` column uses the last matching `terrain/index.jsonl` snapshot by visit ID and area scope at or before observation time (timeline UTC when absent). A `grid` row checks the active target when terrain first becomes available or changes. The test verifies gzip length and SHA-256, converts nonzero clearance to walkable cells, then checks the line from the player's cell through all tracker waypoints. The test fails on corrupt input, restart discrepancies or an obstructed segment.
+
+Only `exact` and `approach` count as lines. The former reaches the goal cell. The latter ends nearby. Mask offsets are in cells. Other results include `stationary`, `no-path`, `outside`, `blocked-start` and `dropped`. A missing snapshot stays `missing`, even when the track gives a route.
+
+On the December corpus at `74c617f`, the 323 starts gave 8 baseline lines and 34 exact-mask lines, including 8 to the goal cell and 26 approaches. No original run contained terrain snapshots. These numbers measure the reconstruction method only.
+
 ### Session diagnostics and manual reports
 
 Each **Старт** starts a fresh `config/quest-summary.json`, including failed starts. The file is updated on zone, goal and error changes and on stop. It records the build version, UTC times, counts, area codes, objective keys and error types with HRESULTs. Manual selections are recorded as `manual`. Inspect or submit the summary before starting the next session. Character progress, chat, exception messages and dumps are excluded.
