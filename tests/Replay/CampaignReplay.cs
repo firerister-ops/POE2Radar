@@ -71,6 +71,15 @@ internal sealed class CampaignReplay(TextWriter output, string profile)
                 case "tiles":
                     current.Scene.Tiles(frame);
                     break;
+                case "campaign-quests" when Text(frame, "error") == "" &&
+                    frame.TryGetProperty("campaignQuests", out var quests):
+                    foreach (var step in quests.EnumerateArray())
+                    {
+                        string quest = Text(step, "Quest"), objective = Text(step, "Objective");
+                        _guide.ObserveQuestStep(quest, objective);
+                        current.Resumed.ObserveQuestStep(quest, objective);
+                    }
+                    break;
                 case "campaign-quest-items" when Text(frame, "error") == "" &&
                     frame.TryGetProperty("campaignQuestItems", out var items):
                     var bag = items.EnumerateArray().Select(i => Text(i, "metadata"))

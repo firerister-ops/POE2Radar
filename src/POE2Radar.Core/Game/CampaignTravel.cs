@@ -389,7 +389,7 @@ public sealed partial class CampaignGuide
                 return Point(Find("ClericArastas"), "arastasCleric", "Служитель Арастаса · проверить три компонента", 23)
                     ?? Point(Find("ChurchFrontDoor"), "churchDoor", "Передняя дверь Арастаса");
 
-            case "G5_4" when !Known("armando") && !Known("DwarvenPipeBossSkillBook") && !_legs.Contains("local/bossDown"):
+            case "G5_4" when !RewardObserved("armando") && !Known("armando") && !Known("DwarvenPipeBossSkillBook") && !_legs.Contains("local/bossDown"):
                 return Mark("Den_PleasureDaddy_02", "armandoRoom", "Арена Армандо → книга +2");
             case "G5_8_2" when !Known("blight") && !Known("SpiritDraught3") && !_legs.Contains("local/bossDown"):
                 return Mark("BlightCore01", "blightCore", "Сердце склепа → босс");

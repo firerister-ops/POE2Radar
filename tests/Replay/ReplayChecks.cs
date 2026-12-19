@@ -98,6 +98,17 @@ internal static class ReplayChecks
             && rows[3].Contains(",exact," + open.Utc.ToString("O")),
             "use observation time before delayed writes, then recheck the same quest on terrain changes");
 
+        // PoeScope writes the nested API record with its original property case.
+        var town = Guid.NewGuid();
+        File.WriteAllLines(Path.Combine(run, "timeline.jsonl"), [
+            $$"""{"kind":"visit-start","visitId":"{{town}}","areaScope":"{{scope}}","areaId":"G1_town"}""",
+            $$"""{"kind":"campaign-quests","visitId":"{{town}}","campaignQuests":[{"Quest":"The Lost Lute","Objective":"Return Una's Lute to her"}]}""",
+            $$"""{"kind":"observation","visitId":"{{town}}","utc":"{{time:O}}","x":1,"y":1,"objects":[{"handle":"1","entityId":1,"metadata":"Metadata/NPC/Una","x":150,"y":1}]}"""
+        ]);
+        using var returns = new StringWriter();
+        new CampaignReplay(returns, Path.Combine(run, "town")).Run(CampaignReplay.Runs(run));
+        check(returns.ToString().Contains(",una,"), "replay binds the PoeScope quest record to Una without inventory");
+
         File.Copy(Path.Combine(dir, open.File), Path.Combine(dir, closed.File), true);
         bool failed = false;
         try { new TerrainArchive(run).Read(closed); }

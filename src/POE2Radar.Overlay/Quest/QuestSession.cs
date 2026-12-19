@@ -59,6 +59,8 @@ internal sealed class QuestSession(string config) : IQuestSession
         using var process = Attach(client);
         using var game = System.Diagnostics.Process.GetProcessById(process.ProcessId);
         if (client != QuestClient.Automatic) client.VerifyStart(game.StartTime.ToUniversalTime());
+        var grants = new CampaignGrantLog(Path.Combine(Path.GetDirectoryName(process.ModulePath)!, "logs", "Client.txt"),
+            process.ProcessId);
         var reader = new MemoryReader(process);
         string? error = null;
         var slot = Bootstrap.ResolveGameStateSlot(process, reader, message => error = message);
@@ -94,6 +96,7 @@ internal sealed class QuestSession(string config) : IQuestSession
             }
             else if (!live.TryResolve(out var state, out var area, out var player))
             {
+                grants.Reset(guide);
                 guide.Enter("", 0);
                 renderer.Clear();
                 Publish(QuestView.Empty);
@@ -134,7 +137,13 @@ internal sealed class QuestSession(string config) : IQuestSession
                 IReadOnlyList<Poe2Live.EntityDot> entities = settings.Quests && manual is null && guide.UsesEntities
                     ? live.Entities(area, player, guide.WantsEntity) : [];
                 bool automatic = manual is null && settings.Quests && identified;
-                if (automatic && code.Length > 0) live.ObserveQuestItems(area, guide);
+                if (changed || !automatic || !guide.IsCampaign) grants.Reset(guide);
+                if (automatic && guide.IsCampaign)
+                {
+                    live.ObserveQuestItems(area, guide);
+                    grants.Poll(guide, Environment.TickCount64);
+                    live.ObserveTrackedReturns(state, guide);
+                }
                 var id = manual ?? (automatic ? guide.Next(grid, marks, entities) : null);
                 var goal = Resolve(id, marks, entities);
                 if (goal == null && automatic && id != null && guide.StaticTarget(id) is Vec anchor)

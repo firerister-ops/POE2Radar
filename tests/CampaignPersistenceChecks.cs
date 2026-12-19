@@ -329,6 +329,100 @@ static class CampaignPersistenceChecks
             check(resumedPickup.Next(here, [], []) == null &&
                 resumedPickup.Next(here, [], [drop with { Id = 92 }]) == "e:92",
                 "II: no saved ground coordinates, rebind only from a new observation");
+            var tracked = new CampaignGuide(temporary);
+            tracked.SelectCharacter("Tracker", "League");
+            tracked.Enter("G1_town", 1);
+            var una = Person("Una", 27, 350);
+            tracked.ObserveQuestStep("The Lost Lute", "Find Una's Lute");
+            check(tracked.Next(here, [], [una]) != "e:27", "tracker: a quest name cannot imply a return");
+            tracked.ObserveQuestStep("The Lost Lute", "Return Una's Lute to her");
+            check(tracked.Next(here, [], [una]) == "e:27" && !tracked.RewardObserved("una"),
+                "tracker: a recorded return directs to Una without claiming a reward");
+            tracked = new CampaignGuide(temporary);
+            tracked.SelectCharacter("Tracker", "League");
+            tracked.Enter("G1_town", 2);
+            check(tracked.Next(here, [], [una with { Id = 28 }]) == "e:28",
+                "tracker: return rebinds after restart without the tracker");
+            tracked.ObserveQuestStep("Finding the Forge", "Bring the tools back to Renly");
+            check(tracked.Next(una.Grid, [], [una with { Id = 28 }, smith]) == "e:12", "tracker: tools return to Renly");
+            tracked.Enter("G4_town", 3);
+            tracked.ObserveQuestStep("Tribal Medicine", "Find a use for the Shark Fin");
+            check(tracked.Next(here, [], [Person("KaruiMedicineWomanKingsmarch", 29, 300)]) == "e:29",
+                "tracker: fin return to Kaimana");
+
+            var logPath = Path.Combine(temporary, "Client.txt");
+            const string firstGrant = ": You have received 2 Passive Skill Points.";
+            const string secondGrant = ": You have received 2 Weapon Set Passive Skill Points.";
+            const string cedrus = "Cedrus: Oh, how I've missed you, Veronica...";
+            static string Line(string message, int seconds = 48, int pid = 123) =>
+                $"2026/12/17 04:43:{seconds:00} 1000 1234 [INFO Client {pid}] {message}\r\n";
+            var pair = Line(firstGrant) + Line(secondGrant);
+            var evidence = new CampaignGrantLog(logPath, 123);
+            var reward = new CampaignGuide(temporary);
+            reward.SelectCharacter("Grants", "League");
+            reward.Enter("G5_3_1", 1);
+            reward.Enter("G5_6", 2);
+            reward.Enter("G5_town", 3);
+            File.WriteAllText(logPath, Line(cedrus, 22) + pair);
+            evidence.Poll(reward, 0);
+            long now = 0;
+            void Append(string data)
+            {
+                File.AppendAllText(logPath, data);
+                evidence.Poll(reward, now += 500);
+            }
+            Append(Line(cedrus, 22) + Line(firstGrant, pid: 321) + Line(secondGrant, pid: 321) +
+                Line("Player: " + firstGrant) + Line(secondGrant) + Line(firstGrant, 47) + Line(secondGrant));
+            check(!reward.RewardObserved("veronica"), "grant: skip history, chat, another PID and unpaired messages");
+            evidence.Reset(reward);
+            Append("");
+            Append(pair);
+            check(!reward.RewardObserved("veronica"), "grant: no dialogue across session reset");
+            Append(Line(cedrus, 22) + pair.TrimEnd());
+            check(!reward.RewardObserved("veronica"), "grant: wait for the full second line");
+            Append("\r\n");
+            check(reward.RewardObserved("veronica") && !reward.RewardObserved("vial"),
+                "V: Cedrus pair is independent of the life vial");
+            reward = new CampaignGuide(temporary);
+            reward.SelectCharacter("Grants", "League");
+            reward.Enter("G5_town", 4);
+            reward.Next(here, [], [Person("CedrusTown", 31, 300)]);
+            check(reward.RewardObserved("veronica") && reward.ObjectiveText?.Contains("+5% HP") == true &&
+                !reward.ObjectiveText.Contains("Cedrus"), "V: restart retains only the outstanding vial reminder");
+            reward.SelectCharacter("Grants", "Other");
+            check(!reward.RewardObserved("veronica"), "grant: league isolation");
+            reward.SelectCharacter("Other", "League");
+            check(!reward.RewardObserved("veronica"), "grant: character isolation");
+
+            foreach (var (area, item, key) in new[]
+            {
+                ("G1_town", "Lute", "una"), ("G1_11", "CrowbellSkillBook", "crowbell"),
+                ("G2_4_1", "SerpentClanCasterBossDrop", "kabala"), ("G3_3", "QuadrillaSkillBook", "silver"),
+                ("G3_16", "AggoratDagger", "sacrifice"), ("G4_town", "BlindBeastSkillBook", "tujen"),
+                ("G5_4", "DwarvenPipeBossSkillBook", "armando")
+            })
+            {
+                reward.Enter(area, 5);
+                evidence.Reset(reward);
+                Append("");
+                if (key == "sacrifice") reward.ObserveItems(["SacrificialHeart"]);
+                reward.ObserveItems([item]);
+                if (key == "kabala") Append(pair);
+                check(!reward.RewardObserved(key), "grant: item alone cannot prove " + key);
+                reward.ObserveItems([]);
+                if (key != "kabala")
+                {
+                    check(!reward.RewardObserved(key), "grant: missing item cannot prove " + key);
+                    Append(pair);
+                }
+                check(reward.RewardObserved(key), "grant: item and two messages for " + key);
+            }
+            reward.Enter("G6_6_2", 6);
+            reward.Enter("G_Endgame_Town", 7);
+            evidence.Reset(reward);
+            Append("");
+            Append(Line("Doryani: Let us speak. There is no time to waste.", 42) + pair);
+            check(reward.RewardObserved("finalBook"), "VI: final dialogue and paired grant");
             check(!Directory.EnumerateFiles(temporary, "*.tmp", SearchOption.AllDirectories).Any(),
                 "persistence: atomic writes leave no temporary files");
         }

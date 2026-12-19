@@ -10,9 +10,19 @@ The four switches start enabled and apply immediately. **Квесты** selects 
 
 Settings live in `config/quest_settings.json` and per-character progress in `config/campaign`. By default each build uses its own directory next to its exe. To share progress with an existing radar installation, use the same absolute `POE2RADAR_CONFIG_DIR` for both. The Quest executable excludes the web dashboard, game input, pricing, loot, combat displays and Atlas UI.
 
+### Local quest evidence in PoE2Quest
+
+The helper can use the existing inventory reader with the tracker closed. A visible tracker can also supply three recorded English return objectives for Una, Renly and Kaimana. These save a direction separately from possession or completion. The replay reads the same `campaignQuests` records with `Quest` and `Objective` fields.
+
+In automatic quest mode the helper reads new English lines in the selected client's `logs/Client.txt` for relevant areas. A grant requires both +2 passive and +2 weapon-set messages for that PID in the same second. To identify a source it looks for the corresponding item leaving the inventory within three seconds in either order, or the recorded Cedrus or Doryani dialogue within the preceding 30 seconds in the relevant town. Source attribution is an inference. The log proves the point grant only. Another book used at the same time could be misattributed.
+
+The local progress file remembers the attributed reward across restarts. Partial matches and log contents stay out of the save. Starting the helper after a grant cannot recover that grant from past log lines. The Act V life vial has no verified effect signal in these captures. Neither a nearby NPC nor the Veronica book clears the life reminder.
+
+The nine archived timelines contain no successful tracker rows and do not include Client.txt grants. Their 243-visit replay with cold profile reloads is unchanged. Dedicated fixtures exercise successful rows, paired messages, inventory changes, interrupted sessions and the distinction between the book and the vial.
+
 ### Quest items and encounter routing
 
-The quest scan resolves the inner item metadata on an observed WorldItem and routes to its outer entity ID and grid. The [area list](src/POE2Radar.Core/Game/CampaignSignals.cs) limits this to recorded quest drops. Removal clears the target. An inventory observation takes precedence over a stale drop. The Barya uses the Sanctum path outside Gallows. Incomplete reads leave the previous inventory intact. The nine timelines contain 261 successful inventory observations out of 263 and no usable objective text in 186 tracker attempts. A visible tracker in PoeScope is not a permanent quest-state API.
+The quest scan resolves the inner item metadata on an observed WorldItem and routes to its outer entity ID and grid. The [area list](src/POE2Radar.Core/Game/CampaignSignals.cs) limits this to recorded quest drops. Removal clears the target. An inventory observation takes precedence over a stale drop. The Barya uses the Sanctum path outside Gallows. Incomplete reads leave the previous inventory intact. The nine timelines contain 261 successful inventory observations out of 263 and no usable objective text in 186 recorded tracker changes. A visible tracker in PoeScope is not a permanent quest-state API.
 
 - I and II keep Crowbell, Balbala and Kabala in focus during combat. After the Halani boss dies, use the unique observed transition near the tower. After Sekhemas, check the ascension altar before returning. Bring both clan relics to the actual altar and choose a reward.
 - III keeps Silverfist in focus. A unique Machinarium entrance in the Venom Crypts indicates a possible search sector on the recorded layout. The chest takes precedence when observed. The Azak detour also works at the observed Matlan entrance. On return, only levers enter the channel sequence.

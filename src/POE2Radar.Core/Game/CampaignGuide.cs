@@ -155,6 +155,7 @@ public sealed partial class CampaignGuide
         _anchors.Clear();
         _travelNames = [];
         _held.Clear();
+        ResetRewardEvidence();
         ObjectiveText = null;
         _nearby = null;
         _area = "";
@@ -279,6 +280,7 @@ public sealed partial class CampaignGuide
         if (area is "G6_5" or "G6_6_1" or "G6_6_2" or "G_Endgame_Town")
             _passed.UnionWith(["asala", "thaumaturge", "tavakai"]);
         _held.Clear();
+        ResetRewardEvidence();
         _nearby = null;
         if (area != _area)
         {
@@ -636,7 +638,7 @@ public sealed partial class CampaignGuide
     private string TrialKey(int i) => $"totems/{_instance}/{i}";
     private bool TrialsVisited() => Enumerable.Range(0, 3).All(i => Known(TrialKey(i)));
 
-    private bool Done(Rule rule) => rule.Key switch
+    private bool Done(Rule rule) => RewardObserved(rule.Key) || rule.Key switch
     {
         "mausoleumExit" or "tombExit" when _fighting => true,
         "tujen" when DarkMistsPending => true,
@@ -646,7 +648,7 @@ public sealed partial class CampaignGuide
         "barrens" or "wetlands" => Known("sanctum"),
         _ => Known(rule.Key)
     };
-    private bool Eligible(string key) => key.StartsWith('!') ? !Known(key[1..]) : Known(key);
+    private bool Eligible(string key) => key.StartsWith('!') ? !RequirementKnown(key[1..]) : RequirementKnown(key);
 
     private static bool MetadataMatches(Rule r, string metadata)
         => r.Match.Contains('|') ? r.Match.Split('|').Any(name => NameMatches(metadata, name))

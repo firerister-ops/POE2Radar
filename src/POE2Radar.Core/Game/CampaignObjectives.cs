@@ -9,8 +9,10 @@ public sealed partial class CampaignGuide
     public void ObserveItems(IEnumerable<string> items)
     {
         if (!_inArea) return;
+        var previous = BookSource is { } source && _held.Contains(source.Item) ? source.Item : null;
         _held.Clear();
         _held.UnionWith(items);
+        if (previous != null && !_held.Contains(previous)) ObserveItemChange(previous);
         _items.UnionWith(_held);
         // Reaching Kaimana on the island does not prove a hand-in. An actual fin in
         // Kingsmarch reopens this leg once per visit, including after a saved approach.
@@ -82,7 +84,7 @@ public sealed partial class CampaignGuide
         "G1_town" when _origin == "G1_9" && _legs.Contains("viaPortal") && !Known("asinia") =>
             "Вернуться через портал в гробницу Азинии",
         "G1_town" when Known("count") => "Незнакомец → акт II",
-        "G1_town" when Known("Lute") && !Known("una") => "Уна · отдать лютню → книга +2",
+        "G1_town" when RequirementKnown("Lute") && !Known("una") && !RewardObserved("una") => "Уна · отдать лютню → книга +2",
         "G1_town" when Known("rust") && !Known("tree") => "Ренли → Уна → дерево в Грелвуде",
         "G1_town" when Known("G1_15") => "После Графа → Незнакомец → акт II",
         "G1_town" when Known("G1_13_1") => "Огам → деревня → поместье",
@@ -161,7 +163,7 @@ public sealed partial class CampaignGuide
         "G5_5" => "Пантеон → храм Иннокентия",
         "G5_6" => "Тракс → забрать Веронику для Cedrus",
         "G5_8_2" => "Сердце → босс → разбить череп +40 духа",
-        "G5_4" => "Армандо → использовать книгу +2",
+        "G5_4" when !RewardObserved("armando") => "Армандо → использовать книгу +2",
         "G5_11" when key == "dining" => "Установить четыре бюста → Сиро",
         "G5_11" when key == null => "Найти бюсты · осталось " + Enumerable.Range(1,4).Count(i => !Known("bust" + i)),
         "G6_town" when Known("G6_6_1") => "Вернуться к Зверю через портал или путевую точку",
@@ -173,9 +175,9 @@ public sealed partial class CampaignGuide
         "G6_5" when _passed.Contains("fractured") => "Ориана · проверить награду +2 перед выходом",
         "G6_5" when Known("fractured") => "Ориана · проверить бой и книгу +2",
         "G6_6_1" when _origin == "G6_5" => "Проверить +2 за Ориану → к Зверю",
-        "G6_6_2" when _passed.Contains("beast") => "Убежище Зиккурата → Дориани · книга +2",
-        "G6_6_2" when Known("beast") => "После Зверя → убежище Зиккурата → Дориани",
-        "G_Endgame_Town" when Known("G6_6_2") && !Known("finalBook") => "Дориани · взять и использовать книгу +2",
+        "G6_6_2" when !RewardObserved("finalBook") && _passed.Contains("beast") => "Убежище Зиккурата → Дориани · книга +2",
+        "G6_6_2" when !RewardObserved("finalBook") && Known("beast") => "После Зверя → убежище Зиккурата → Дориани",
+        "G_Endgame_Town" when Known("G6_6_2") && !Known("finalBook") && !RewardObserved("finalBook") => "Дориани · взять и использовать книгу +2",
         _ => null
     };
 
@@ -194,7 +196,7 @@ public sealed partial class CampaignGuide
 
     private string Kingsmarch()
     {
-        if (Known("tribe")) return Known("GreatWhiteOneDrop") && !Known("kaimana") && !Known("KaomTotem")
+        if (Known("tribe")) return RequirementKnown("GreatWhiteOneDrop") && !Known("kaimana") && !Known("KaomTotem")
             ? "Каймана · обменять плавник → Ориат" : "Отплыть в Ориат";
         if (Known("benedictus")) return "Нгакану → Сердце племени";
         if (!Known("G4_2_2")) return "Kedge Bay → Journey’s End · Dark Mists";
@@ -212,15 +214,17 @@ public sealed partial class CampaignGuide
         // Remind on a natural return, without claiming either reward or targeting an NPC.
         bool late = _visited.Overlaps(["G5_7", "G5_8_1", "G5_8_2", "G5_9", "G5_10", "G5_11",
             "G5_12", "G5_13", "G5_14", "G5_15", "G5_16"]);
-        if (late && !Known("G5_3_1") && !Known("G5_6"))
+        bool needVial = !_passed.Contains("vial");
+        bool needBook = !_passed.Contains("veronica") && !RewardObserved("veronica");
+        if (late && needVial && needBook && !Known("G5_3_1") && !Known("G5_6"))
             return "Проверить колесо в цистернах · флакон +5% HP и книгу +2 за Веронику";
-        bool life = Known("G5_3_1") && !_passed.Contains("vial");
-        bool book = Known("G5_6") && !_passed.Contains("veronica");
+        bool life = Known("G5_3_1") && needVial;
+        bool book = Known("G5_6") && needBook;
         if (life && book) return "Elwynian · флакон +5% HP → Cedrus · книга +2";
         if (life) return "Elwynian → выпить Mysterious Vial · +5% HP";
         if (book) return "Вероника → Cedrus → использовать книгу +2";
-        if (late && !Known("G5_3_1")) return "Проверить колесо в цистернах · флакон +5% HP";
-        if (late && !Known("G5_6")) return "Проверить Веронику · книга +2 у Cedrus";
+        if (late && needVial && !Known("G5_3_1")) return "Проверить колесо в цистернах · флакон +5% HP";
+        if (late && needBook && !Known("G5_6")) return "Проверить Веронику · книга +2 у Cedrus";
         return !late && !Known("G5_2") ? "Cedrus → трущобы Теополиса" : null;
     }
 }
