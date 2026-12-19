@@ -11,6 +11,9 @@ namespace POE2Radar.Core;
 /// </summary>
 public sealed class ProcessHandle : IDisposable
 {
+    public static IReadOnlyList<string> ClientNames { get; } = Array.AsReadOnly(
+        new[] { "PathOfExile", "PathOfExileSteam", "PathOfExile_x64", "PathOfExile_KG", "PathOfExileEGS" });
+
     public int ProcessId { get; }
     public string ProcessName { get; }
     public string ModulePath { get; }
@@ -37,7 +40,7 @@ public sealed class ProcessHandle : IDisposable
     {
         // PoE2 client process names (window title "Path of Exile 2"). Source: GameHelper2
         // GameProcessName.cs — see resources/community-offsets.md.
-        candidateNames ??= ["PathOfExile", "PathOfExileSteam", "PathOfExile_x64", "PathOfExile_KG", "PathOfExileEGS"];
+        candidateNames ??= ClientNames;
 
         foreach (var name in candidateNames)
         {
@@ -45,7 +48,7 @@ public sealed class ProcessHandle : IDisposable
             try
             {
                 if (procs.Length == 0) continue;
-                var proc = procs[0]; // ambiguous-multiple-instances is a "deal with later" problem
+                var proc = procs[0];
                 return AttachToProcess(proc.Id, name);
             }
             finally

@@ -18,8 +18,14 @@ internal static class QuestWindowChecks
         public string? Manual { get; set; }
         public Action<QuestView>? Publish;
         public bool Fail;
-        public void Run(CancellationToken stop, Action<QuestView> update)
+        public QuestClient[] Available = [];
+        public QuestClient? LastClient;
+        public QuestClient[] Clients() => Available;
+        public void Run(QuestClient client, CancellationToken stop, Action<QuestView> update)
         {
+            LastClient = client;
+            if (client != QuestClient.Automatic)
+                client.VerifyStart(Available.FirstOrDefault(c => c.Pid == client.Pid)?.Started);
             if (Fail) throw new InvalidOperationException("Игра Path of Exile 2 не найдена.");
             Publish = update;
             update(new("Тестовый герой", "Cemetery of the Eternals", "Asinia",
@@ -99,6 +105,21 @@ internal static class QuestWindowChecks
         }
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         Shot("idle");
+        var firstClient = new QuestClient(12840, "PathOfExile", DateTime.UnixEpoch);
+        var secondClient = new QuestClient(55214, "PathOfExileSteam", DateTime.UnixEpoch);
+        var clients = Control<ComboBox>("Client");
+        clients.IsDropDownOpen = true;
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Check(clients.Items.Count == 1 && clients.SelectedItem as QuestClient == QuestClient.Automatic,
+            "no game keeps automatic mode available");
+        clients.IsDropDownOpen = false;
+        fake.Available = [firstClient, secondClient];
+        clients.IsDropDownOpen = true;
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Check(clients.Items.Count == 3 && ((FrameworkElement)clients.ItemContainerGenerator.ContainerFromIndex(2)).IsVisible &&
+            ((QuestClient)clients.Items[2]).Label == "PID 55214 · PathOfExileSteam", "client list refreshes when opened");
+        clients.SelectedIndex = 2;
+        clients.IsDropDownOpen = false;
         var flags = new[] { "Quests", "Route", "Tiles", "Reveal" };
         Check(flags.All(n => Control<CheckBox>(n).IsChecked == true), "all four settings on by default");
         void Toggle(string name) => ((IToggleProvider)new CheckBoxAutomationPeer(Control<CheckBox>(name))).Toggle();
@@ -111,6 +132,8 @@ internal static class QuestWindowChecks
         Toggle("Route");
         Toggle("Quests");
         Toggle("Reveal");
+        clients = Control<ComboBox>("Client");
+        Check(clients.SelectedItem as QuestClient == QuestClient.Automatic, "a panel restart never restores a PID");
         var start = Control<Button>("Start");
         void Click() => ((IInvokeProvider)new ButtonAutomationPeer(start)).Invoke();
         fake.Fail = true;
@@ -118,11 +141,17 @@ internal static class QuestWindowChecks
         await Until(() => Control<TextBlock>("Error").IsVisible);
         Shot("unavailable");
         Check(start.Content.ToString() == "Старт" && Control<TextBlock>("Error").Text.Contains("не найдена"), "failed start displays the session error");
+        Check(fake.LastClient == QuestClient.Automatic && clients.IsEnabled, "automatic failed start unlocks client selection");
         fake.Fail = false;
+        clients.IsDropDownOpen = true;
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        clients.SelectedIndex = 2;
+        clients.IsDropDownOpen = false;
         Click();
         var target = Control<ComboBox>("Target");
         await Until(() => target.Items.Count == 3);
         Check(start.Content.ToString() == "Стоп" && Control<TextBlock>("Objective").Text == "Asinia", "connected quest view");
+        Check(fake.LastClient == secondClient && !clients.IsEnabled, "start binds only the selected PID until stop");
         target.IsDropDownOpen = true;
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         Check(((FrameworkElement)target.ItemContainerGenerator.ContainerFromIndex(2)).IsVisible, "manual target dropdown opens");
@@ -138,6 +167,22 @@ internal static class QuestWindowChecks
         Click();
         await Until(() => start.Content.ToString() == "Старт");
         Check(Control<TextBlock>("Character").Text == "—", "stop clears session");
+        Check(clients.IsEnabled && clients.SelectedItem as QuestClient == secondClient, "stop retains client selection");
+        fake.Available = [firstClient];
+        Click();
+        await Until(() => Control<TextBlock>("Error").IsVisible);
+        Check(fake.LastClient == secondClient && clients.IsEnabled && Control<TextBlock>("Error").Text.Contains("55214"),
+            "missing PID does not start the remaining game");
+        fake.Available = [firstClient, secondClient with { Started = DateTime.UnixEpoch.AddDays(1) }];
+        Click();
+        await Until(() => Control<TextBlock>("Error").IsVisible);
+        Check(fake.LastClient == secondClient && clients.IsEnabled && Control<TextBlock>("Error").Text.Contains("55214"),
+            "exited client cannot fall back to another client or a reused PID");
+        clients.IsDropDownOpen = true;
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Check(clients.SelectedIndex == -1, "refresh removes the closed selection without selecting a neighbor");
+        clients.SelectedIndex = 1;
+        clients.IsDropDownOpen = false;
         Click();
         await Until(() => target.Items.Count == 3);
         window.Close();

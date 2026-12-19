@@ -127,6 +127,10 @@
       </ControlTemplate>
      </ComboBox.Template>
     </ComboBox>
+    <TextBlock Text="Клиент" FontSize="12" Foreground="{StaticResource Hint}" Margin="1,8,0,5"/>
+    <ComboBox x:Name="Client" Height="35" AutomationProperties.Name="Клиент" MaxDropDownHeight="155"
+              Foreground="#E6EAED" DisplayMemberPath="Label" TextSearch.TextPath="Label"
+              Template="{Binding Template,ElementName=Target}" DropDownOpened="RefreshClients"/>
     <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="#E2B777" Margin="1,9,0,0" Visibility="Collapsed"/>
     <Button x:Name="Start" Content="Старт" Foreground="#131619" Background="#E9E8E4" FontWeight="SemiBold" Width="100" Height="33" HorizontalAlignment="Right" Margin="0,13,0,0" Click="ToggleSession"/>
    </StackPanel>

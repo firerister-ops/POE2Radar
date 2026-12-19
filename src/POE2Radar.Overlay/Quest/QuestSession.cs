@@ -15,20 +15,50 @@ internal sealed class QuestSession(string config) : IQuestSession
     public QuestSettings Settings { set => _settings = value; }
     public string? Manual { set => _manual = value; }
 
-    public void Run(CancellationToken stop, Action<QuestView> update)
+    public QuestClient[] Clients()
+    {
+        var clients = new List<QuestClient>();
+        foreach (var name in ProcessHandle.ClientNames)
+        {
+            var processes = System.Diagnostics.Process.GetProcessesByName(name);
+            try
+            {
+                foreach (var p in processes)
+                {
+                    try { clients.Add(new(p.Id, name, p.StartTime.ToUniversalTime())); }
+                    catch (InvalidOperationException) { } // Closed while opening the list.
+                }
+            }
+            finally { foreach (var p in processes) p.Dispose(); }
+        }
+        return clients.OrderBy(c => c.Pid).ToArray();
+    }
+
+    public void Run(QuestClient client, CancellationToken stop, Action<QuestView> update)
     {
         var log = new QuestDiagnostics(config);
         log.Start();
-        try { RunCore(stop, update, log); }
+        try { RunCore(client, stop, update, log); }
         catch (Exception ex) { log.Error("session", ex); throw; }
         finally { log.Stop(); }
     }
 
-    private void RunCore(CancellationToken stop, Action<QuestView> update, QuestDiagnostics log)
+    private static ProcessHandle Attach(QuestClient client)
     {
-        using var process = ProcessHandle.AttachToPoE() ??
-            throw new InvalidOperationException("Игра Path of Exile 2 не найдена.");
+        if (client == QuestClient.Automatic)
+            return ProcessHandle.AttachToPoE() ?? throw new InvalidOperationException("Игра Path of Exile 2 не найдена.");
+        try { return ProcessHandle.AttachToProcess(client.Pid, client.Name); }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 87)
+        {
+            throw new InvalidOperationException($"Клиент PID {client.Pid} закрыт. Выберите другой клиент.", ex);
+        }
+    }
+
+    private void RunCore(QuestClient client, CancellationToken stop, Action<QuestView> update, QuestDiagnostics log)
+    {
+        using var process = Attach(client);
         using var game = System.Diagnostics.Process.GetProcessById(process.ProcessId);
+        if (client != QuestClient.Automatic) client.VerifyStart(game.StartTime.ToUniversalTime());
         var reader = new MemoryReader(process);
         string? error = null;
         var slot = Bootstrap.ResolveGameStateSlot(process, reader, message => error = message);

@@ -22,9 +22,22 @@ public sealed record QuestView(string Character, string Zone, string Objective, 
     public static readonly QuestView Empty = new("—", "—", "—", [Choice.Automatic]);
 }
 
+public sealed record QuestClient(int Pid, string Name, DateTime Started)
+{
+    public static readonly QuestClient Automatic = new(0, "", default);
+    public string Label => Pid == 0 ? "Авто" : $"PID {Pid} · {Name}";
+
+    internal void VerifyStart(DateTime? started)
+    {
+        if (started != Started)
+            throw new InvalidOperationException($"Клиент PID {Pid} закрыт. Выберите другой клиент.");
+    }
+}
+
 public interface IQuestSession
 {
-    void Run(CancellationToken stop, Action<QuestView> update);
+    QuestClient[] Clients();
+    void Run(QuestClient client, CancellationToken stop, Action<QuestView> update);
     QuestSettings Settings { set; }
     string? Manual { set; }
 }
@@ -72,8 +85,23 @@ public partial class QuestWindow : Window
             toggle.Checked += SaveSettings;
             toggle.Unchecked += SaveSettings;
         }
+        Client.ItemsSource = new[] { QuestClient.Automatic };
+        Client.SelectedIndex = 0;
         Target.SelectionChanged += (_, _) => _session.Manual = (Target.SelectedItem as Choice)?.Id;
         UpdateView(QuestView.Empty);
+    }
+
+    private void RefreshClients(object? sender, EventArgs e)
+    {
+        var selection = Client.SelectedItem as QuestClient;
+        try
+        {
+            Client.ItemsSource = new[] { QuestClient.Automatic }.Concat(_session.Clients()).ToArray();
+            Client.SelectedItem = selection;
+            if (selection != null && Client.SelectedIndex < 0)
+                ShowError($"Клиент PID {selection.Pid} закрыт. Выберите другой клиент.");
+        }
+        catch (Exception ex) { ShowError(ex.Message); }
     }
 
     private void SaveSettings(object sender, RoutedEventArgs e)
@@ -111,13 +139,19 @@ public partial class QuestWindow : Window
     private async void ToggleSession(object sender, RoutedEventArgs e)
     {
         if (_running is not null) { _running.Cancel(); return; }
+        if (Client.SelectedItem is not QuestClient client)
+        {
+            ShowError("Выберите клиент игры.");
+            return;
+        }
+        Client.IsEnabled = false;
         using var owner = new CancellationTokenSource();
         _running = owner;
         Start.Content = "Стоп";
         ShowError("");
         try
         {
-            await Task.Factory.StartNew(() => _session.Run(owner.Token, view =>
+            await Task.Factory.StartNew(() => _session.Run(client, owner.Token, view =>
                 Dispatcher.InvokeAsync(() => { if (_running == owner) UpdateView(view); })),
                 CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
@@ -125,6 +159,7 @@ public partial class QuestWindow : Window
         finally
         {
             _running = null;
+            Client.IsEnabled = true;
             Start.Content = "Старт";
             UpdateView(QuestView.Empty);
             if (_closing) Close();
