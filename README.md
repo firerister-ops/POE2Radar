@@ -1,10 +1,14 @@
 # POE2Radar
 
-An external, mostly read-only **map/radar overlay for Path of Exile 2**.
+A Path of Exile 2 overlay that marks walkable terrain, enemies and points of interest on the map. On the Atlas, it highlights tracked nodes and draws routes to them.
 
-It attaches to the PoE2 client, reads game state directly out of process memory (no injection, no
-hooks), and draws a terrain + entity overlay on top of the game's map — plus an optional auto-flask
-quality-of-life feature.
+**[Original project by Sikaka](https://github.com/Sikaka/POE2Radar)** · [MIT license](LICENSE) · [AI Bot Forge Discord](https://discord.gg/TaUVDVVXDK)
+
+![Illustrated sample map with a player marker, walkable terrain, enemies and points of interest](images/radar.png)
+
+*Illustrated map key. The layout and markers are examples.*
+
+This repository is the AI Bot Forge fork of **Sikaka/POE2Radar**. For the separate campaign guide, see [PoE2 Quest](https://github.com/firerister-ops/PoE2Quest).
 
 > ⚠️ **Use at your own risk.** This reads another process's memory and can send keystrokes to the
 > game. Automating input may violate Path of Exile's Terms of Service and could put your account at
@@ -45,18 +49,9 @@ quality-of-life feature.
   rules, auto-flask tuning). Served same-origin only; setting/navigation writes are loopback-gated.
   Read endpoints: `GET /state`, `/entities`, `/landmarks`, `/api/icons`.
 
-## Download (no build required)
+## Upstream releases
 
-Grab the latest **`POE2Radar-vX.Y.Z-win-x64.zip`** from the
-[Releases page](https://github.com/Sikaka/POE2Radar/releases), unzip, and run `POE2Radar.Overlay.exe`
-**as Administrator** (reading another process's memory requires it) with PoE2 already running.
-The build is self-contained — no .NET install needed.
-
-Notes:
-- Windows SmartScreen may warn about an unsigned exe (expected for a community tool) — "More info →
-  Run anyway".
-- Antivirus may flag it because it reads game memory and (optionally) sends keystrokes; that's
-  inherent to what the tool does.
+[Sikaka’s releases](https://github.com/Sikaka/POE2Radar/releases) contain builds of the original project. The code in this fork may differ. Check the source and version before choosing a build.
 
 ## Build from source
 
